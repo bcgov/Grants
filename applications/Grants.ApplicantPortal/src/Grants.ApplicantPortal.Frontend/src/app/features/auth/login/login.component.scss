@@ -115,6 +115,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: 0.5rem;
 
   a {
     color: var(--bc-bg-info);
@@ -126,6 +127,16 @@
       text-decoration: underline;
     }
   }
+}
+
+.footer-link-separator {
+  color: var(--bc-bg-info);
+  font-size: 0.9rem;
+}
+
+/* Mobile-only copy of the footer links, shown above the login button */
+.mobile-footer-link {
+  display: none;
 }
 
 /* Responsive Design */
@@ -216,6 +227,11 @@
     border: none;
     color: var(--bc-white);
     width: calc(100% - 2rem);
+  }
+
+  .mobile-footer-link {
+    display: flex;
+    margin-bottom: 1.5rem;
   }
 
   .mobile-preview-image {
