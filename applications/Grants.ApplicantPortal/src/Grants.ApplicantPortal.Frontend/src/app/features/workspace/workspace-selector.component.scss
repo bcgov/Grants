@@ -236,6 +236,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: 0.5rem;
 
   a {
     color: var(--bc-bg-info);
@@ -247,6 +248,11 @@
       text-decoration: underline;
     }
   }
+}
+
+.footer-link-separator {
+  color: var(--bc-bg-info);
+  font-size: 0.9rem;
 }
 
 /* ===== No Applications ===== */
