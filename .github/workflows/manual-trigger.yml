@@ -23,6 +23,10 @@ on:
         #   - test
         #   - main
 
+concurrency:
+  group: deploy-${{ inputs.name }}
+  cancel-in-progress: false
+
 env:
   TARGET_ENV: ${{ inputs.name }}
   GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
@@ -145,7 +149,7 @@ jobs:
         docker logout
     - name: Install OpenShift CLI
       run: |
-          curl -LO https://mirror.openshift.com/pub/openshift-v4/clients/oc/latest/linux/oc.tar.gz
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o oc.tar.gz https://mirror.openshift.com/pub/openshift-v4/clients/oc/latest/linux/oc.tar.gz
           tar -xvf oc.tar.gz
           sudo mv oc /usr/local/bin
     - name: Verify OpenShift CLI installation
@@ -162,9 +166,20 @@ jobs:
           sleep 30
         done
         oc registry login
-        docker login -u unused -p $(oc whoami -t) $OC_REGISTRY
+        oc whoami -t | docker login -u unused --password-stdin $OC_REGISTRY
     - name: Push application images to OpenShift container registry
       run: |
+        docker_push_retry() {
+          for i in 1 2 3 4 5; do
+            docker push "$1" && return 0
+            if [ "$i" -eq 5 ]; then
+              echo "docker push failed after 5 attempts: $1" >&2
+              return 1
+            fi
+            echo "docker push attempt $i failed, retrying in 60s..."
+            sleep 60
+          done
+        }
         if [[ "${{env.TARGET_ENV}}" == "main" ]]; then
           TAG_SUFFIX=":stable"
           ENV_PREFIX="uat"
@@ -173,12 +188,12 @@ jobs:
           ENV_PREFIX="${{env.TARGET_ENV}}"
         fi
         docker tag grants-applicant-portal-backend $OC_REGISTRY/$OC_TARGET_PROJECT/grants-applicant-portal-backend$TAG_SUFFIX
-        docker push $OC_REGISTRY/$OC_TARGET_PROJECT/grants-applicant-portal-backend$TAG_SUFFIX
+        docker_push_retry $OC_REGISTRY/$OC_TARGET_PROJECT/grants-applicant-portal-backend$TAG_SUFFIX
         docker tag grants-applicant-portal-frontend $OC_REGISTRY/$OC_TARGET_PROJECT/grants-applicant-portal-frontend$TAG_SUFFIX
-        docker push $OC_REGISTRY/$OC_TARGET_PROJECT/grants-applicant-portal-frontend$TAG_SUFFIX
+        docker_push_retry $OC_REGISTRY/$OC_TARGET_PROJECT/grants-applicant-portal-frontend$TAG_SUFFIX
         echo "Tagging and pushing database migrator image..."
         docker tag ${{env.TARGET_ENV}}-applicantportal-dbmigrator $OC_REGISTRY/$OC_TARGET_PROJECT/${{env.TARGET_ENV}}-applicantportal-dbmigrator$TAG_SUFFIX
-        docker push $OC_REGISTRY/$OC_TARGET_PROJECT/${{env.TARGET_ENV}}-applicantportal-dbmigrator$TAG_SUFFIX
+        docker_push_retry $OC_REGISTRY/$OC_TARGET_PROJECT/${{env.TARGET_ENV}}-applicantportal-dbmigrator$TAG_SUFFIX
     - name: Disconnect docker from OpenShift container registry
       run: |
         docker logout
@@ -194,7 +209,12 @@ jobs:
         echo "Running migration job for $ENV_PREFIX environment..."
         oc delete jobs ${{env.TARGET_ENV}}-applicantportal-dbmigrator -n $OC_TARGET_PROJECT --ignore-not-found=true
         oc process unity-applicantportal-dbmigrator-job -n $OC_TARGET_PROJECT -p APPLICATION_GROUP=$ENV_PREFIX-unity-applicant-portal -p DATABASE_SERVICE_NAME=$ENV_PREFIX-unity-applicant-portal -p APPLICATION_NAME=${{env.TARGET_ENV}}-applicantportal-dbmigrator -p IMAGEPULL_NAMESPACE=$OC_TARGET_PROJECT -p IMAGESTREAM_NAME=${{env.TARGET_ENV}}-applicantportal-dbmigrator -p IMAGESTREAM_TAG=$TAG_SUFFIX | oc create -f -
-        oc wait jobs/${{env.TARGET_ENV}}-applicantportal-dbmigrator --for condition=complete --timeout=120s -n $OC_TARGET_PROJECT
+        if ! oc wait jobs/${{env.TARGET_ENV}}-applicantportal-dbmigrator --for condition=complete --timeout=120s -n $OC_TARGET_PROJECT; then
+          echo "dbmigrator job did not complete (failed or timed out); job details and logs follow" >&2
+          oc -n $OC_TARGET_PROJECT describe jobs/${{env.TARGET_ENV}}-applicantportal-dbmigrator || true
+          oc -n $OC_TARGET_PROJECT logs jobs/${{env.TARGET_ENV}}-applicantportal-dbmigrator --all-containers --tail=200 || true
+          exit 1
+        fi
     - name: Trigger OpenShift deployment restart
       run: |
         if [[ "${{env.TARGET_ENV}}" == "main" ]]; then
