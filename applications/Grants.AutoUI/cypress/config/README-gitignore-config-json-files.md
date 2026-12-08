@@ -14,8 +14,8 @@ Copy-Item cypress/config/grants-cypress-config.json.example cypress/config/grant
 Fill in the `CYPRESS_CONFIG_DEV` / `_DEV2` / `_TEST` / `_UAT` / `_PROD` blocks you use. It has the same shape as the
 `GRANTS_CYPRESS_CONFIG` CI secret (see below).
 
-`cypress.config.ts` uses the `CYPRESS_CONFIG_<ENV>` block of `grants-cypress-config.json` if present, otherwise
-falls back to `cypress/config/<env>.json`. The combined file's block wins when both are available.
+`cypress.config.ts` preferentially uses the `CYPRESS_CONFIG_<ENV>` block of `grants-cypress-config.json`
+and falls back to `cypress/config/<env>.json` otherwise.
 
 ### Option B: one file per environment
 
