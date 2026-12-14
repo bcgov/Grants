@@ -48,7 +48,7 @@ public class ContactManagementServiceSecurityTests
         _ownershipValidator.ValidateApplicantOwnershipAsync(applicantId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotOwned());
 
-        var result = await _sut.CreateContactAsync(request, DefaultContext);
+        var result = await _sut.CreateContactAsync(request, DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Forbidden);
         await _contactPlugin.DidNotReceive().CreateContactAsync(Arg.Any<CreateContactRequest>(), Arg.Any<ProfileContext>(), Arg.Any<CancellationToken>());
@@ -63,7 +63,7 @@ public class ContactManagementServiceSecurityTests
         _ownershipValidator.ValidateContactOwnershipAsync(contactId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotOwned());
 
-        var result = await _sut.EditContactAsync(request, DefaultContext);
+        var result = await _sut.EditContactAsync(request, DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Forbidden);
         await _contactPlugin.DidNotReceive().EditContactAsync(Arg.Any<EditContactRequest>(), Arg.Any<ProfileContext>(), Arg.Any<CancellationToken>());
@@ -78,7 +78,7 @@ public class ContactManagementServiceSecurityTests
         _ownershipValidator.ValidateContactOwnershipAsync(contactId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotEditable());
 
-        var result = await _sut.EditContactAsync(request, DefaultContext);
+        var result = await _sut.EditContactAsync(request, DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Invalid);
         await _contactPlugin.DidNotReceive().EditContactAsync(Arg.Any<EditContactRequest>(), Arg.Any<ProfileContext>(), Arg.Any<CancellationToken>());
@@ -92,7 +92,7 @@ public class ContactManagementServiceSecurityTests
         _ownershipValidator.ValidateContactOwnershipAsync(contactId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotOwned());
 
-        var result = await _sut.DeleteContactAsync(contactId, Guid.NewGuid(), DefaultContext);
+        var result = await _sut.DeleteContactAsync(contactId, Guid.NewGuid(), DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Forbidden);
     }

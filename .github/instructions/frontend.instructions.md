@@ -2,7 +2,7 @@
 applyTo: applications/Grants.ApplicantPortal/src/Grants.ApplicantPortal.Frontend/**
 ---
 
-# Frontend Instructions — Angular 20
+# Frontend Instructions — Angular 22
 
 These rules apply to all files in the Angular frontend (`applications/Grants.ApplicantPortal/src/Grants.ApplicantPortal.Frontend/`).
 
@@ -25,7 +25,7 @@ src/app/
 
 - All components must be **`standalone: true`** — do not create `NgModule` files for features
 - Use **`loadComponent`** for all routes (lazy) — never eager imports in `app.routes.ts`
-- Use Angular 20 built-in control flow: **`@if`, `@for`, `@switch`** — not `*ngIf` / `*ngFor` directives
+- Use Angular 22 built-in control flow: **`@if`, `@for`, `@switch`** — not `*ngIf` / `*ngFor` directives
 - Import only what the template needs (`RouterLink`, `AsyncPipe`) — never `CommonModule` or `RouterModule`
 
 ## TypeScript

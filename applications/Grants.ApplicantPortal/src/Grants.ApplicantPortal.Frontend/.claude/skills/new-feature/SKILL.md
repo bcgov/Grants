@@ -14,7 +14,7 @@ If `$ARGUMENTS` is empty, ask the user for the feature name before doing anythin
 1. **Read existing features for patterns** — read one existing feature component (e.g. `src/app/features/workspace/workspace-selector.component.ts`) so you match the exact coding style, decorator usage, and import patterns already in this project.
 
 2. **Create the feature folder and files** under `src/app/features/<name>/`:
-   - `<name>.component.ts` — standalone Angular component with `selector: 'app-<name>'`. Do not import `CommonModule` or `RouterModule` — use Angular 20's built-in control flow (`@if`, `@for`, `@switch`) in templates and import individual directives (`RouterLink`, `RouterOutlet`) only if the template needs them.
+   - `<name>.component.ts` — standalone Angular component with `selector: 'app-<name>'`. Do not import `CommonModule` or `RouterModule` — use Angular 22's built-in control flow (`@if`, `@for`, `@switch`) in templates and import individual directives (`RouterLink`, `RouterOutlet`) only if the template needs them.
    - `<name>.component.html` — minimal template with a wrapping `<div>` and a heading
    - `<name>.component.scss` — empty placeholder
    - `<name>.component.spec.ts` — basic `TestBed` spec that checks the component creates successfully
@@ -29,5 +29,5 @@ If `$ARGUMENTS` is empty, ask the user for the feature name before doing anythin
 - All components must be standalone (`standalone: true`)
 - The route must use `loadComponent` (lazy), never eager import in routes
 - Do not create a feature module file (`*.module.ts`) — this project does not use NgModules for features
-- Do not import `CommonModule` or `RouterModule` — use Angular 20 control flow syntax and individual directive imports
+- Do not import `CommonModule` or `RouterModule` — use Angular 22 control flow syntax and individual directive imports
 - scss files start empty — do not add placeholder comments

@@ -5,190 +5,210 @@
         src="images/logo/BCID_H_rgb_pos.png"
         alt="British Columbia Government"
         class="bc-header-logo"
-      />
-    </div>
+        />
+      </div>
 
-    <!-- Card -->
-    <div class="selector-card-container">
-      <div class="selector-card">
-        <div class="selector-header">
-          <h1>Enterprise Grant</h1>
-          <h2>Management Portal</h2>
-        </div>
-
-        <div class="mobile-preview-image">
-          <img
-            src="images/dashboard-preview.png"
-            alt="Dashboard Preview"
-            class="dashboard-preview"
-          />
-        </div>
-
-        <!-- Loading State -->
-        <div *ngIf="(isLoading || isAutoSelecting) && !hasError" class="selector-loading">
-          <div class="spinner"></div>
-          <p class="loading-text" *ngIf="isLoading">Setting up your workspace...</p>
-          <p class="loading-text" *ngIf="isAutoSelecting">Accessing {{ autoSelectingWorkspace?.description }}...</p>
-        </div>
-
-        <!-- Error State -->
-        <div *ngIf="hasError" class="selector-error">
-          <div class="error-icon">
-            <i class="fa fa-exclamation-triangle"></i>
-          </div>
-          <p class="error-text">Something went wrong &mdash; please try again later.</p>
-          <button
-            type="button"
-            class="btn btn-primary selector-btn"
-            [disabled]="isRetrying"
-            (click)="retryFetch()"
-          >
-            <span *ngIf="!isRetrying">Try Again</span>
-            <span *ngIf="isRetrying">Retrying...</span>
-          </button>
-        </div>
-
-        <!-- Workspace Selection -->
-        <div *ngIf="showWorkspaceSelection && !isLoading && !isAutoSelecting">
-          <div class="selector-description">
-            <p>Please select a workspace to continue.</p>
+      <!-- Card -->
+      <div class="selector-card-container">
+        <div class="selector-card">
+          <div class="selector-header">
+            <h1>Enterprise Grant</h1>
+            <h2>Management Portal</h2>
           </div>
 
-          <div class="dropdown-group">
-            <label for="workspace-select" class="dropdown-label">Workspace</label>
-            <select
-              id="workspace-select"
-              data-cy="workspace-select"
-              class="dropdown-select"
-              [(ngModel)]="selectedDropdownWorkspace"
-              (ngModelChange)="onDropdownWorkspaceChange($event)"
-            >
-              <option [ngValue]="null" disabled>-- Select a workspace --</option>
-              <option *ngFor="let workspace of availableWorkspaces" [ngValue]="workspace">
-                {{ workspace.description }}
-              </option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            id="workspace-continue-btn"
-            data-cy="workspace-continue-btn"
-            class="btn btn-primary selector-btn"
-            [disabled]="!selectedDropdownWorkspace"
-            (click)="confirmWorkspaceSelection()"
-          >
-            Continue
-          </button>
-        </div>
-
-        <!-- Program Selection -->
-        <div *ngIf="showProviderSelection && selectedWorkspaceForProvider && !isLoading && !isAutoSelecting">
-          <div *ngIf="isLoadingProviders" class="selector-loading">
-            <div class="spinner"></div>
-            <p class="loading-text">Loading providers...</p>
-          </div>
-
-          <div *ngIf="!isLoadingProviders">
-            <div class="selector-description">
-              @if (isSingleWorkspace) {
-                <p>Select a grant program to continue.</p>
-              } @else {
-                <p>Select a grant program for <strong>{{ selectedWorkspaceForProvider.description }}</strong>.</p>
-              }
+          <div class="mobile-preview-image">
+            <img
+              src="images/dashboard-preview.png"
+              alt="Dashboard Preview"
+              class="dashboard-preview"
+              />
             </div>
 
-            <div class="dropdown-group">
-              <label for="provider-select" class="dropdown-label">Provider</label>
-              <select
-                id="provider-select"
-                data-cy="provider-select"
-                class="dropdown-select"
-                [(ngModel)]="selectedDropdownProvider"
-              >
-                <option [ngValue]="null" disabled>-- Select a program --</option>
-                <option *ngFor="let provider of availableProviders" [ngValue]="provider">
-                  {{ provider.displayName ?? provider.name }}
-                </option>
-              </select>
-            </div>
+            <!-- Loading State -->
+            @if ((isLoading || isAutoSelecting) && !hasError) {
+              <div class="selector-loading">
+                <div class="spinner"></div>
+                @if (isLoading) {
+                  <p class="loading-text">Setting up your workspace...</p>
+                }
+                @if (isAutoSelecting) {
+                  <p class="loading-text">Accessing {{ autoSelectingWorkspace?.description }}...</p>
+                }
+              </div>
+            }
 
-            <button
-              type="button"
-              id="provider-continue-btn"
-              data-cy="provider-continue-btn"
-              class="btn btn-primary selector-btn"
-              [disabled]="!selectedDropdownProvider"
-              (click)="confirmProviderSelection()"
-            >
-              Continue
-            </button>
+            <!-- Error State -->
+            @if (hasError) {
+              <div class="selector-error">
+                <div class="error-icon">
+                  <i class="fa fa-exclamation-triangle"></i>
+                </div>
+                <p class="error-text">Something went wrong &mdash; please try again later.</p>
+                <button
+                  type="button"
+                  class="btn btn-primary selector-btn"
+                  [disabled]="isRetrying"
+                  (click)="retryFetch()"
+                  >
+                  @if (!isRetrying) {
+                    <span>Try Again</span>
+                  }
+                  @if (isRetrying) {
+                    <span>Retrying...</span>
+                  }
+                </button>
+              </div>
+            }
 
-            @if (!isSingleWorkspace) {
-              <button
-                type="button"
-                id="provider-back-btn"
-                data-cy="provider-back-btn"
-                class="btn-back"
-                (click)="goBackToWorkspaceSelection()"
-              >
-                &larr; Back to Workspaces
-              </button>
+            <!-- Workspace Selection -->
+            @if (showWorkspaceSelection && !isLoading && !isAutoSelecting) {
+              <div>
+                <div class="selector-description">
+                  <p>Please select a workspace to continue.</p>
+                </div>
+                <div class="dropdown-group">
+                  <label for="workspace-select" class="dropdown-label">Workspace</label>
+                  <select
+                    id="workspace-select"
+                    data-cy="workspace-select"
+                    class="dropdown-select"
+                    [(ngModel)]="selectedDropdownWorkspace"
+                    (ngModelChange)="onDropdownWorkspaceChange($event)"
+                    >
+                    <option [ngValue]="null" disabled>-- Select a workspace --</option>
+                    @for (workspace of availableWorkspaces; track workspace) {
+                      <option [ngValue]="workspace">
+                        {{ workspace.description }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  id="workspace-continue-btn"
+                  data-cy="workspace-continue-btn"
+                  class="btn btn-primary selector-btn"
+                  [disabled]="!selectedDropdownWorkspace"
+                  (click)="confirmWorkspaceSelection()"
+                  >
+                  Continue
+                </button>
+              </div>
+            }
+
+            <!-- Program Selection -->
+            @if (showProviderSelection && selectedWorkspaceForProvider && !isLoading && !isAutoSelecting) {
+              <div>
+                @if (isLoadingProviders) {
+                  <div class="selector-loading">
+                    <div class="spinner"></div>
+                    <p class="loading-text">Loading providers...</p>
+                  </div>
+                }
+                @if (!isLoadingProviders) {
+                  <div>
+                    <div class="selector-description">
+                      @if (isSingleWorkspace) {
+                        <p>Select a grant program to continue.</p>
+                      } @else {
+                        <p>Select a grant program for <strong>{{ selectedWorkspaceForProvider.description }}</strong>.</p>
+                      }
+                    </div>
+                    <div class="dropdown-group">
+                      <label for="provider-select" class="dropdown-label">Provider</label>
+                      <select
+                        id="provider-select"
+                        data-cy="provider-select"
+                        class="dropdown-select"
+                        [(ngModel)]="selectedDropdownProvider"
+                        >
+                        <option [ngValue]="null" disabled>-- Select a program --</option>
+                        @for (provider of availableProviders; track provider) {
+                          <option [ngValue]="provider">
+                            {{ provider.displayName ?? provider.name }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      id="provider-continue-btn"
+                      data-cy="provider-continue-btn"
+                      class="btn btn-primary selector-btn"
+                      [disabled]="!selectedDropdownProvider"
+                      (click)="confirmProviderSelection()"
+                      >
+                      Continue
+                    </button>
+                    @if (!isSingleWorkspace) {
+                      <button
+                        type="button"
+                        id="provider-back-btn"
+                        data-cy="provider-back-btn"
+                        class="btn-back"
+                        (click)="goBackToWorkspaceSelection()"
+                        >
+                        &larr; Back to Workspaces
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- No Applications Message -->
+            @if (showNoApplicationsMessage && !isLoading && !isAutoSelecting) {
+              <div class="no-applications">
+                <p class="no-applications-text">
+                  You don't have any active or submitted applications yet. Please start a new application before accessing the Applicant Portal, or contact the grant administrator if you believe you have already submitted an application.
+                </p>
+                <button
+                  type="button"
+                  id="workspace-back-to-login-btn"
+                  data-cy="workspace-back-to-login-btn"
+                  class="btn-back"
+                  (click)="backToLogin()"
+                  >
+                  &larr; Back to Login
+                </button>
+              </div>
             }
           </div>
         </div>
-
-        <!-- No Applications Message -->
-        <div *ngIf="showNoApplicationsMessage && !isLoading && !isAutoSelecting" class="no-applications">
-          <p class="no-applications-text">
-            You don't have any active or submitted applications yet. Please start a new application before accessing the Applicant Portal, or contact the grant administrator if you believe you have already submitted an application.
-          </p>
-          <button
-            type="button"
-            id="workspace-back-to-login-btn"
-            data-cy="workspace-back-to-login-btn"
-            class="btn-back"
-            (click)="backToLogin()"
-          >
-            &larr; Back to Login
-          </button>
-        </div>
       </div>
-    </div>
-  </div>
 
-  <!-- Right side preview -->
-  <div class="preview-section">
-    <div class="bc-logo-corner">
-      <img
-        src="images/logo/BCID_H_rgb_pos.png"
-        alt="British Columbia"
-        class="bc-corner-logo"
-      />
-    </div>
+      <!-- Right side preview -->
+      <div class="preview-section">
+        <div class="bc-logo-corner">
+          <img
+            src="images/logo/BCID_H_rgb_pos.png"
+            alt="British Columbia"
+            class="bc-corner-logo"
+            />
+          </div>
 
-    <div class="preview-image">
-      <img
-        src="images/dashboard-preview.png"
-        alt="Dashboard Preview"
-        class="dashboard-preview"
-      />
-    </div>
+          <div class="preview-image">
+            <img
+              src="images/dashboard-preview.png"
+              alt="Dashboard Preview"
+              class="dashboard-preview"
+              />
+            </div>
 
-    <div class="footer-link">
-      <a
-        href="https://www2.gov.bc.ca/gov/content/governments/services-for-government/supply-solutions/enterprise-grant-management-portal"
-        target="_blank"
-        rel="noopener noreferrer"
-        >Getting Started</a
-      >
-      <span class="footer-link-separator" aria-hidden="true">|</span>
-      <a
-        href="https://www2.gov.bc.ca/gov/content/governments/services-for-government/supply-solutions/enterprise-grant-management-portal/frequently-asked-questions"
-        target="_blank"
-        rel="noopener noreferrer"
-        >FAQ</a
-      >
-    </div>
-  </div>
-</div>
+            <div class="footer-link">
+              <a
+                href="https://www2.gov.bc.ca/gov/content/governments/services-for-government/supply-solutions/enterprise-grant-management-portal"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Getting Started</a
+                >
+                <span class="footer-link-separator" aria-hidden="true">|</span>
+                <a
+                  href="https://www2.gov.bc.ca/gov/content/governments/services-for-government/supply-solutions/enterprise-grant-management-portal/frequently-asked-questions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >FAQ</a
+                  >
+                </div>
+              </div>
+            </div>

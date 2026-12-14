@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, test, main]
     paths:
       - "applications/Grants.ApplicantPortal/src/Grants.ApplicantPortal.Backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -18,6 +18,9 @@ jobs:
   build-and-test:
     name: Build & Test (.NET)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
 
     services:
       postgres:
@@ -65,6 +68,8 @@ jobs:
           --no-build
           --configuration Release
           --logger "console;verbosity=normal"
+          --logger "trx;LogFileName=UnitTests.trx"
+          --results-directory "${{ github.workspace }}/TestResults"
 
       - name: Run integration tests
         env:
@@ -76,3 +81,51 @@ jobs:
           --no-build
           --configuration Release
           --logger "console;verbosity=normal"
+          --logger "trx;LogFileName=IntegrationTests.trx"
+          --results-directory "${{ github.workspace }}/TestResults"
+
+      # Same summary as Unity's PR checks: totals from the TRX files, posted
+      # as a PR comment. Runs even when tests fail so failures are reported.
+      - name: Extract test totals
+        id: extract
+        if: ${{ !cancelled() }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          shopt -s nullglob
+          PASSED=0
+          FAILED=0
+          SKIPPED=0
+          for file in TestResults/*.trx; do
+            COUNTERS=$(grep "<Counters " "$file" || true)
+            P=$(echo "$COUNTERS" | sed -n 's/.*passed="\([0-9]*\)".*/\1/p')
+            F=$(echo "$COUNTERS" | sed -n 's/.*failed="\([0-9]*\)".*/\1/p')
+            N=$(echo "$COUNTERS" | sed -n 's/.*notExecuted="\([0-9]*\)".*/\1/p')
+            PASSED=$((PASSED + ${P:-0}))
+            FAILED=$((FAILED + ${F:-0}))
+            SKIPPED=$((SKIPPED + ${N:-0}))
+          done
+          echo "Passed: $PASSED, Failed: $FAILED, Skipped: $SKIPPED"
+          echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
+          echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
+          echo "skipped=$SKIPPED" >> "$GITHUB_OUTPUT"
+          if [[ "$FAILED" -gt 0 || "${{ job.status }}" != "success" ]]; then
+            echo "badge=![Tests](https://img.shields.io/badge/Tests-Failing-red)" >> "$GITHUB_OUTPUT"
+          else
+            echo "badge=![Tests](https://img.shields.io/badge/Tests-Passing-brightgreen)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Post PR comment
+        if: ${{ !cancelled() }}
+        uses: peter-evans/create-or-update-comment@v5
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body: |
+            ## 🧪 Backend Unit Test Results (.NET)
+            ${{ steps.extract.outputs.badge }}
+            ### 📊 Summary
+            | Result | Count |
+            |--------|-------|
+            | ✅ Passed  | `${{ steps.extract.outputs.passed }}` |
+            | ❌ Failed  | `${{ steps.extract.outputs.failed }}` |
+            | ⚠️ Skipped | `${{ steps.extract.outputs.skipped }}` |
+            _Generated automatically by CI._

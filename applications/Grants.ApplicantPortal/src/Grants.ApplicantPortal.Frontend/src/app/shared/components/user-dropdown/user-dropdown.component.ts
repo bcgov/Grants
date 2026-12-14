@@ -1,10 +1,11 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-user-dropdown',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './user-dropdown.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./user-dropdown.component.scss'],
 })
 export class UserDropdownComponent {

@@ -8,7 +8,7 @@ A full-stack application for managing grant applications, built with Angular fro
 
 | Component | Technology | Port | Description |
 |-----------|------------|------|-------------|
-| **Frontend** | Angular 20 SPA | 4200 | User interface and application logic |
+| **Frontend** | Angular 22 SPA | 4200 | User interface and application logic |
 | **Backend** | .NET 10 Web API | 5100 | REST API and business logic |
 | **Database** | PostgreSQL 17 | 5434 | Primary data storage |
 | **Cache** | Redis 7 | 6379 | Session and caching layer |

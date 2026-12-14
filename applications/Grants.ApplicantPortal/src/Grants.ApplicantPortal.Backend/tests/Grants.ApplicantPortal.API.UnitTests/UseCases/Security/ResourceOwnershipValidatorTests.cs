@@ -43,7 +43,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { contacts = new[] { new { contactId = contactId.ToString(), isEditable = true } } };
         SetupCachedData("PROV1:CONTACTINFO", data);
 
-        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext);
+        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
         result.IsEditable.Should().BeTrue();
@@ -56,7 +56,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { contacts = new[] { new { contactId = contactId.ToString(), isEditable = false } } };
         SetupCachedData("PROV1:CONTACTINFO", data);
 
-        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext);
+        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
         result.IsEditable.Should().BeFalse();
@@ -68,7 +68,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { contacts = new[] { new { contactId = Guid.NewGuid().ToString(), isEditable = true } } };
         SetupCachedData("PROV1:CONTACTINFO", data);
 
-        var result = await _sut.ValidateContactOwnershipAsync(Guid.NewGuid(), DefaultContext);
+        var result = await _sut.ValidateContactOwnershipAsync(Guid.NewGuid(), DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeFalse();
     }
@@ -79,7 +79,7 @@ public class ResourceOwnershipValidatorTests
         SetupNoCachedData("PROV1:CONTACTINFO");
         _pluginFactory.GetPlugin("UNITY").Returns((IProfilePlugin?)null);
 
-        var result = await _sut.ValidateContactOwnershipAsync(Guid.NewGuid(), DefaultContext);
+        var result = await _sut.ValidateContactOwnershipAsync(Guid.NewGuid(), DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeFalse();
         result.ErrorMessage.Should().Contain("not available");
@@ -96,7 +96,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { addresses = new[] { new { id = addressId.ToString(), isEditable = true } } };
         SetupCachedData("PROV1:ADDRESSINFO", data);
 
-        var result = await _sut.ValidateAddressOwnershipAsync(addressId, DefaultContext);
+        var result = await _sut.ValidateAddressOwnershipAsync(addressId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
         result.IsEditable.Should().BeTrue();
@@ -108,7 +108,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { addresses = new[] { new { id = Guid.NewGuid().ToString(), isEditable = true } } };
         SetupCachedData("PROV1:ADDRESSINFO", data);
 
-        var result = await _sut.ValidateAddressOwnershipAsync(Guid.NewGuid(), DefaultContext);
+        var result = await _sut.ValidateAddressOwnershipAsync(Guid.NewGuid(), DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeFalse();
     }
@@ -124,7 +124,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { organizations = new[] { new { id = orgId.ToString() } } };
         SetupCachedData("PROV1:ORGINFO", data);
 
-        var result = await _sut.ValidateOrganizationOwnershipAsync(orgId, DefaultContext);
+        var result = await _sut.ValidateOrganizationOwnershipAsync(orgId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
     }
@@ -136,7 +136,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { organizations = new[] { new { id = Guid.NewGuid().ToString() }, new { id = orgId.ToString() } } };
         SetupCachedData("PROV1:ORGINFO", data);
 
-        var result = await _sut.ValidateOrganizationOwnershipAsync(orgId, DefaultContext);
+        var result = await _sut.ValidateOrganizationOwnershipAsync(orgId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
     }
@@ -147,7 +147,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { organizations = new[] { new { id = Guid.NewGuid().ToString() } } };
         SetupCachedData("PROV1:ORGINFO", data);
 
-        var result = await _sut.ValidateOrganizationOwnershipAsync(Guid.NewGuid(), DefaultContext);
+        var result = await _sut.ValidateOrganizationOwnershipAsync(Guid.NewGuid(), DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeFalse();
     }
@@ -159,7 +159,7 @@ public class ResourceOwnershipValidatorTests
     [Fact]
     public async Task ValidateApplicantOwnership_ReturnsNotOwned_WhenApplicantIdIsEmpty()
     {
-        var result = await _sut.ValidateApplicantOwnershipAsync(Guid.Empty, DefaultContext);
+        var result = await _sut.ValidateApplicantOwnershipAsync(Guid.Empty, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeFalse();
         result.ErrorMessage.Should().Contain("required");
@@ -172,7 +172,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { organizations = new[] { new { id = applicantId.ToString() } } };
         SetupCachedData("PROV1:ORGINFO", data);
 
-        var result = await _sut.ValidateApplicantOwnershipAsync(applicantId, DefaultContext);
+        var result = await _sut.ValidateApplicantOwnershipAsync(applicantId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
     }
@@ -184,7 +184,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { organizations = new[] { new { id = Guid.NewGuid().ToString() }, new { id = applicantId.ToString() } } };
         SetupCachedData("PROV1:ORGINFO", data);
 
-        var result = await _sut.ValidateApplicantOwnershipAsync(applicantId, DefaultContext);
+        var result = await _sut.ValidateApplicantOwnershipAsync(applicantId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
     }
@@ -195,7 +195,7 @@ public class ResourceOwnershipValidatorTests
         var data = new { organizations = new[] { new { id = Guid.NewGuid().ToString() } } };
         SetupCachedData("PROV1:ORGINFO", data);
 
-        var result = await _sut.ValidateApplicantOwnershipAsync(Guid.NewGuid(), DefaultContext);
+        var result = await _sut.ValidateApplicantOwnershipAsync(Guid.NewGuid(), DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeFalse();
     }
@@ -219,7 +219,7 @@ public class ResourceOwnershipValidatorTests
             .Returns(hydratedData);
         _pluginFactory.GetPlugin("UNITY").Returns(plugin);
 
-        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext);
+        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
         result.IsEditable.Should().BeTrue();
@@ -241,7 +241,7 @@ public class ResourceOwnershipValidatorTests
         _cacheService.TryGetAsync<ProfileData>(ProfileId, "UNITY", "PROV1:CONTACTINFO", Arg.Any<CancellationToken>())
             .Returns(profileData);
 
-        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext);
+        var result = await _sut.ValidateContactOwnershipAsync(contactId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
         result.IsEditable.Should().BeTrue();
@@ -257,7 +257,7 @@ public class ResourceOwnershipValidatorTests
         _cacheService.TryGetAsync<ProfileData>(ProfileId, "UNITY", "PROV1:ORGINFO", Arg.Any<CancellationToken>())
             .Returns(profileData);
 
-        var result = await _sut.ValidateOrganizationOwnershipAsync(orgId, DefaultContext);
+        var result = await _sut.ValidateOrganizationOwnershipAsync(orgId, DefaultContext, TestContext.Current.CancellationToken);
 
         result.IsOwned.Should().BeTrue();
     }

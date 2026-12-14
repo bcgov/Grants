@@ -54,9 +54,7 @@ public class UnityAddressCacheTests
       Address(_physicalId, "Physical", isPrimary: true),
       Address(_mailingOldId, "Mailing", isPrimary: true));
 
-    var result = await _sut.CreateAddressAsync(
-      new CreateAddressRequest("Mailing", "9 Mailing Way", "Victoria", "BC", "V8W 1A1", true, ApplicantId: Guid.NewGuid()),
-      _context);
+    var result = await _sut.CreateAddressAsync(new CreateAddressRequest("Mailing", "9 Mailing Way", "Victoria", "BC", "V8W 1A1", true, ApplicantId: Guid.NewGuid()), _context, TestContext.Current.CancellationToken);
 
     result.IsSuccess.Should().BeTrue();
 
@@ -75,9 +73,7 @@ public class UnityAddressCacheTests
       $"{{\"id\":\"{_mailingOldId}\",\"addressType\":\"Mailing\"}}",
       Address(_physicalId, "Physical", isPrimary: true));
 
-    await _sut.CreateAddressAsync(
-      new CreateAddressRequest("Mailing", "9 Mailing Way", "Victoria", "BC", "V8W 1A1", true, ApplicantId: Guid.NewGuid()),
-      _context);
+    await _sut.CreateAddressAsync(new CreateAddressRequest("Mailing", "9 Mailing Way", "Victoria", "BC", "V8W 1A1", true, ApplicantId: Guid.NewGuid()), _context, TestContext.Current.CancellationToken);
 
     var addresses = SavedAddresses();
 
@@ -93,7 +89,7 @@ public class UnityAddressCacheTests
       Address(_mailingOldId, "Mailing", isPrimary: true),
       Address(_mailingNewId, "Mailing", isPrimary: false));
 
-    var result = await _sut.SetAsPrimaryAddressAsync(_mailingNewId, _context);
+    var result = await _sut.SetAsPrimaryAddressAsync(_mailingNewId, _context, TestContext.Current.CancellationToken);
 
     result.IsSuccess.Should().BeTrue();
 
@@ -111,9 +107,7 @@ public class UnityAddressCacheTests
       Address(_physicalId, "Physical", isPrimary: true),
       Address(_mailingOldId, "Mailing", isPrimary: true));
 
-    var result = await _sut.EditAddressAsync(
-      new EditAddressRequest(_physicalId, "Mailing", "1 Physical Way", "Victoria", "BC", "V8W 1A1", true),
-      _context);
+    var result = await _sut.EditAddressAsync(new EditAddressRequest(_physicalId, "Mailing", "1 Physical Way", "Victoria", "BC", "V8W 1A1", true), _context, TestContext.Current.CancellationToken);
 
     result.IsSuccess.Should().BeTrue();
 
@@ -133,9 +127,7 @@ public class UnityAddressCacheTests
       Address(_mailingOldId, "Mailing", isPrimary: true),
       Address(_mailingNewId, "Mailing", isPrimary: false));
 
-    await _sut.EditAddressAsync(
-      new EditAddressRequest(_mailingNewId, "Mailing", "3 Mailing Way", "Victoria", "BC", "V8W 1A1", true),
-      _context);
+    await _sut.EditAddressAsync(new EditAddressRequest(_mailingNewId, "Mailing", "3 Mailing Way", "Victoria", "BC", "V8W 1A1", true), _context, TestContext.Current.CancellationToken);
 
     var addresses = SavedAddresses();
 
@@ -152,7 +144,7 @@ public class UnityAddressCacheTests
       Address(_mailingOldId, "Mailing", isPrimary: true, creationTime: "2024-02-01T00:00:00+00:00"),
       Address(_mailingNewId, "Mailing", isPrimary: false, creationTime: "2024-08-01T00:00:00+00:00"));
 
-    var result = await _sut.DeleteAddressAsync(_mailingOldId, Guid.NewGuid(), _context);
+    var result = await _sut.DeleteAddressAsync(_mailingOldId, Guid.NewGuid(), _context, TestContext.Current.CancellationToken);
 
     result.IsSuccess.Should().BeTrue();
 
@@ -171,7 +163,7 @@ public class UnityAddressCacheTests
       Address(_physicalId, "Physical", isPrimary: false),
       Address(_mailingOldId, "Mailing", isPrimary: true));
 
-    await _sut.DeleteAddressAsync(_mailingOldId, Guid.NewGuid(), _context);
+    await _sut.DeleteAddressAsync(_mailingOldId, Guid.NewGuid(), _context, TestContext.Current.CancellationToken);
 
     var addresses = SavedAddresses();
 

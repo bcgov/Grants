@@ -47,7 +47,7 @@ public class DemoPluginSubmissionFormTests
         var submissionId = Guid.NewGuid().ToString();
         var metadata = BuildMetadata(profileId, submissionId);
 
-        var result = await _sut.PopulateProfileAsync(metadata);
+        var result = await _sut.PopulateProfileAsync(metadata, TestContext.Current.CancellationToken);
 
         result.Key.Should().Be("SUBMISSIONFORM");
         result.Data.Should().BeOfType<SubmissionFormResponse>();
@@ -67,15 +67,15 @@ public class DemoPluginSubmissionFormTests
         var cacheKey = _pluginCacheService.BuildCacheKey(profileId, "DEMO", $"PROGRAM1:SUBMISSIONFORM:{submissionId}");
 
         // Not cached before the endpoint/plugin is invoked
-        (await _cache.GetStringAsync(cacheKey)).Should().BeNull();
+        (await _cache.GetStringAsync(cacheKey, token: TestContext.Current.CancellationToken)).Should().BeNull();
 
-        var first = await _sut.PopulateProfileAsync(metadata);
+        var first = await _sut.PopulateProfileAsync(metadata, TestContext.Current.CancellationToken);
         first.CacheStatus.Should().Be("MISS");
 
         // Cached exactly once it has been invoked
-        (await _cache.GetStringAsync(cacheKey)).Should().NotBeNull();
+        (await _cache.GetStringAsync(cacheKey, token: TestContext.Current.CancellationToken)).Should().NotBeNull();
 
-        var second = await _sut.PopulateProfileAsync(metadata);
+        var second = await _sut.PopulateProfileAsync(metadata, TestContext.Current.CancellationToken);
         second.CacheStatus.Should().Be("HIT");
     }
 
@@ -86,8 +86,8 @@ public class DemoPluginSubmissionFormTests
         var submissionIdA = Guid.NewGuid().ToString();
         var submissionIdB = Guid.NewGuid().ToString();
 
-        await _sut.PopulateProfileAsync(BuildMetadata(profileId, submissionIdA));
-        var resultB = await _sut.PopulateProfileAsync(BuildMetadata(profileId, submissionIdB));
+        await _sut.PopulateProfileAsync(BuildMetadata(profileId, submissionIdA), TestContext.Current.CancellationToken);
+        var resultB = await _sut.PopulateProfileAsync(BuildMetadata(profileId, submissionIdB), TestContext.Current.CancellationToken);
 
         // A different submission id is still a cache miss even though profile/provider/key match
         resultB.CacheStatus.Should().Be("MISS");
@@ -105,10 +105,8 @@ public class DemoPluginSubmissionFormTests
 
         var profileId = Guid.NewGuid();
 
-        var communityHealthResult = await _sut.PopulateProfileAsync(
-            BuildMetadata(profileId, communityHealthSubmissionId));
-        var stemEducationResult = await _sut.PopulateProfileAsync(
-            BuildMetadata(profileId, stemEducationSubmissionId));
+        var communityHealthResult = await _sut.PopulateProfileAsync(BuildMetadata(profileId, communityHealthSubmissionId), TestContext.Current.CancellationToken);
+        var stemEducationResult = await _sut.PopulateProfileAsync(BuildMetadata(profileId, stemEducationSubmissionId), TestContext.Current.CancellationToken);
 
         var communityHealthForm = (SubmissionFormResponse)communityHealthResult.Data;
         var stemEducationForm = (SubmissionFormResponse)stemEducationResult.Data;

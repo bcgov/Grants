@@ -48,7 +48,7 @@ public class AddressManagementServiceSecurityTests
         _ownershipValidator.ValidateApplicantOwnershipAsync(applicantId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotOwned());
 
-        var result = await _sut.CreateAddressAsync(request, DefaultContext);
+        var result = await _sut.CreateAddressAsync(request, DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Forbidden);
         await _addressPlugin.DidNotReceive().CreateAddressAsync(Arg.Any<CreateAddressRequest>(), Arg.Any<ProfileContext>(), Arg.Any<CancellationToken>());
@@ -63,7 +63,7 @@ public class AddressManagementServiceSecurityTests
         _ownershipValidator.ValidateAddressOwnershipAsync(addressId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotOwned());
 
-        var result = await _sut.EditAddressAsync(request, DefaultContext);
+        var result = await _sut.EditAddressAsync(request, DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Forbidden);
         await _addressPlugin.DidNotReceive().EditAddressAsync(Arg.Any<EditAddressRequest>(), Arg.Any<ProfileContext>(), Arg.Any<CancellationToken>());
@@ -78,7 +78,7 @@ public class AddressManagementServiceSecurityTests
         _ownershipValidator.ValidateAddressOwnershipAsync(addressId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotEditable());
 
-        var result = await _sut.EditAddressAsync(request, DefaultContext);
+        var result = await _sut.EditAddressAsync(request, DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Invalid);
         await _addressPlugin.DidNotReceive().EditAddressAsync(Arg.Any<EditAddressRequest>(), Arg.Any<ProfileContext>(), Arg.Any<CancellationToken>());
@@ -92,7 +92,7 @@ public class AddressManagementServiceSecurityTests
         _ownershipValidator.ValidateAddressOwnershipAsync(addressId, DefaultContext, Arg.Any<CancellationToken>())
             .Returns(OwnershipValidationResult.NotOwned());
 
-        var result = await _sut.DeleteAddressAsync(addressId, Guid.NewGuid(), DefaultContext);
+        var result = await _sut.DeleteAddressAsync(addressId, Guid.NewGuid(), DefaultContext, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(ResultStatus.Forbidden);
     }

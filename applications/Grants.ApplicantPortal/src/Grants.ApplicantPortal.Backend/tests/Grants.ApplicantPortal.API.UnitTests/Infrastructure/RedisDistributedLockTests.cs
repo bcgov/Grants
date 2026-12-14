@@ -27,7 +27,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisConnectionException(ConnectionFailureType.SocketFailure, "socket closed"));
 
-        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1));
+        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1), cancellationToken: TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*unavailable*");
@@ -39,7 +39,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisTimeoutException("timed out", CommandStatus.Unknown));
 
-        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1));
+        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1), cancellationToken: TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*timed out*");
@@ -51,7 +51,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("READONLY You can't write against a read only replica"));
 
-        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1));
+        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1), cancellationToken: TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*READONLY*");
@@ -63,7 +63,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("ERR unknown command"));
 
-        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1));
+        var result = await _sut.AcquireLockAsync("key", TimeSpan.FromMinutes(1), cancellationToken: TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*Redis error*");
@@ -77,7 +77,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisConnectionException(ConnectionFailureType.SocketFailure, "socket closed"));
 
-        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1));
+        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*unavailable*");
@@ -89,7 +89,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisTimeoutException("timed out", CommandStatus.Unknown));
 
-        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1));
+        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*timed out*");
@@ -101,7 +101,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("READONLY You can't write against a read only replica"));
 
-        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1));
+        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*READONLY*");
@@ -113,7 +113,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("ERR unknown command"));
 
-        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1));
+        var result = await _sut.RenewLockAsync("key", "token", TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*Redis error*");
@@ -127,7 +127,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisConnectionException(ConnectionFailureType.SocketFailure, "socket closed"));
 
-        var result = await _sut.ReleaseLockAsync("key", "token");
+        var result = await _sut.ReleaseLockAsync("key", "token", TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*unavailable*");
@@ -139,7 +139,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisTimeoutException("timed out", CommandStatus.Unknown));
 
-        var result = await _sut.ReleaseLockAsync("key", "token");
+        var result = await _sut.ReleaseLockAsync("key", "token", TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*timed out*");
@@ -151,7 +151,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("READONLY You can't write against a read only replica"));
 
-        var result = await _sut.ReleaseLockAsync("key", "token");
+        var result = await _sut.ReleaseLockAsync("key", "token", TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*READONLY*");
@@ -163,7 +163,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("ERR unknown command"));
 
-        var result = await _sut.ReleaseLockAsync("key", "token");
+        var result = await _sut.ReleaseLockAsync("key", "token", TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().ContainMatch("*Redis error*");
@@ -177,7 +177,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisConnectionException(ConnectionFailureType.SocketFailure, "socket closed"));
 
-        var result = await _sut.IsLockHeldAsync("key");
+        var result = await _sut.IsLockHeldAsync("key", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -188,7 +188,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisTimeoutException("timed out", CommandStatus.Unknown));
 
-        var result = await _sut.IsLockHeldAsync("key");
+        var result = await _sut.IsLockHeldAsync("key", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -199,7 +199,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("READONLY You can't write against a read only replica"));
 
-        var result = await _sut.IsLockHeldAsync("key");
+        var result = await _sut.IsLockHeldAsync("key", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -210,7 +210,7 @@ public class RedisDistributedLockTests
         _mux.GetDatabase(Arg.Any<int>(), Arg.Any<object?>())
             .Throws(new RedisServerException("ERR unknown command"));
 
-        var result = await _sut.IsLockHeldAsync("key");
+        var result = await _sut.IsLockHeldAsync("key", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }

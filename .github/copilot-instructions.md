@@ -1,6 +1,6 @@
 # GitHub Copilot Instructions — Grants Applicant Portal
 
-BC Government full-stack application for grant applicants. Angular 20 frontend + .NET 10 backend on OpenShift.
+BC Government full-stack application for grant applicants. Angular 22 frontend + .NET 10 backend on OpenShift.
 
 ---
 
@@ -10,7 +10,7 @@ BC Government full-stack application for grant applicants. Angular 20 frontend +
 applications/
 ├── Grants.ApplicantPortal/
 │   ├── src/
-│   │   ├── Grants.ApplicantPortal.Frontend/   # Angular 20 SPA (port 4200 dev / 4000 Docker)
+│   │   ├── Grants.ApplicantPortal.Frontend/   # Angular 22 SPA (port 4200 dev / 4000 Docker)
 │   │   └── Grants.ApplicantPortal.Backend/    # .NET 10 FastEndpoints API (port 7000 dev / 5100 Docker)
 │   └── docker-compose.yml                     # Full stack: frontend, backend, PostgreSQL, Redis
 └── Grants.AutoUI/                             # Cypress E2E test suite (targets deployed envs)
@@ -30,7 +30,7 @@ Backend-only changes require no AutoUI action.
 
 ---
 
-## Frontend (Angular 20)
+## Frontend (Angular 22)
 
 ### Architecture
 
@@ -48,7 +48,7 @@ src/app/
 
 - All components must be **standalone** (`standalone: true`) — no NgModules for features
 - Routes use **`loadComponent`** (lazy) — never eager imports in `app.routes.ts`
-- Use Angular 20 built-in control flow: `@if`, `@for`, `@switch` — not `*ngIf` / `*ngFor`
+- Use Angular 22 built-in control flow: `@if`, `@for`, `@switch` — not `*ngIf` / `*ngFor`
 - Import individual directives (`RouterLink`, `AsyncPipe`) — never `CommonModule` or `RouterModule`
 - **No `any` types** — define interfaces in `src/app/shared/models/`
 - All HTTP calls return `Observable<T>` — never `Promise`; never subscribe inside a service

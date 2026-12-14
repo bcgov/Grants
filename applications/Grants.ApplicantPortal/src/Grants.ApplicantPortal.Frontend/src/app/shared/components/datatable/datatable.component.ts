@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, AfterViewInit, ViewEncapsulation, ViewChildren, QueryList, ElementRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, AfterViewInit, ViewEncapsulation, ViewChildren, QueryList, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
@@ -21,6 +21,7 @@ import { TooltipDirective } from '../../directives/tooltip.directive';
   imports: [CommonModule, FormsModule, TooltipDirective],
   templateUrl: './datatable.component.html',
   styleUrls: ['./datatable.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None
 })
 export class DatatableComponent implements OnInit, OnDestroy, OnChanges, AfterViewInit {
