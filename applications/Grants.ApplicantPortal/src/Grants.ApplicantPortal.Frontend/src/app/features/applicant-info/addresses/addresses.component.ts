@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
@@ -70,6 +70,7 @@ const DEFAULT_ADDRESS_TYPE = 'Physical';
     TooltipDirective,
   ],
   templateUrl: './addresses.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./addresses.component.scss'],
 })
 export class AddressesComponent implements OnInit, OnDestroy, OnChanges {

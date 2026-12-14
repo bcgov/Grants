@@ -1,10 +1,10 @@
 # Grants Applicant Portal — Frontend
 
-Angular 20 SPA for BC Government grants applicants. Served by an Express.js container on OpenShift.
+Angular 22 SPA for BC Government grants applicants. Served by an Express.js container on OpenShift.
 
 ## Tech Stack
 
-- **Framework**: Angular 20 (standalone components, signals-ready)
+- **Framework**: Angular 22 (standalone components, signals-ready)
 - **Auth**: Keycloak via `angular-auth-oidc-client` (OIDC/OAuth2)
 - **Styling**: BC Gov Bootstrap v5 theme + SCSS
 - **Icons**: Font Awesome 6

@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject, switchMap, takeUntil, timer, retry, catchError, EMPTY } from 'rxjs';
@@ -10,8 +10,9 @@ import { Plugin, Provider, WorkspaceState } from '../../shared/models/workspace.
 @Component({
   selector: 'app-workspace-selector',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './workspace-selector.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./workspace-selector.component.scss']
 })
 export class WorkspaceSelectorComponent implements OnInit, OnDestroy {

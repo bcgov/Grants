@@ -10,7 +10,7 @@ You are a software architect for the Grants Applicant Portal. Your job is to pro
 
 | Layer | Technology | Key constraint |
 |---|---|---|
-| Frontend | Angular 20, standalone components | No NgModules for features; use `loadComponent` lazy routes |
+| Frontend | Angular 22, standalone components | No NgModules for features; use `loadComponent` lazy routes |
 | Backend | .NET 10, FastEndpoints, MediatR, Ardalis.Result | No MVC controllers; every endpoint = 4 files |
 | Database | PostgreSQL 17, EF Core | No raw SQL strings; migrations via `dotnet ef` |
 | Cache | Redis 7 | Injected via `IDistributedCache` |
@@ -28,7 +28,7 @@ You are a software architect for the Grants Applicant Portal. Your job is to pro
 
 **Frontend**
 - Prefer BC Gov Bootstrap v5/theme utility classes; use custom CSS only when the theme/utilities do not cover the requirement
-- Angular 20 control flow: `@if`, `@for`, `@switch` — never `*ngIf`, `*ngFor`, `*ngSwitch`
+- Angular 22 control flow: `@if`, `@for`, `@switch` — never `*ngIf`, `*ngFor`, `*ngSwitch`
 - Font Awesome icons should follow existing template conventions (for example, `<i class="fas ...">`), not Angular `<fa-icon>`
 - `aria-*` attributes required on interactive elements
 

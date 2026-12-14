@@ -64,11 +64,11 @@ public class UnityPluginSubmissionFormTests
                 StatusCode = 200
             });
 
-        await _sut.PopulateProfileAsync(metadata);
+        await _sut.PopulateProfileAsync(metadata, TestContext.Current.CancellationToken);
 
         // Cache key follows the {Provider}:SUBMISSIONFORM:{SubmissionId} segment convention
         var expectedCacheKey = _pluginCacheService.BuildCacheKey(profileId, "UNITY", $"PROV1:SUBMISSIONFORM:{submissionId}");
-        (await _cache.GetStringAsync(expectedCacheKey)).Should().NotBeNull();
+        (await _cache.GetStringAsync(expectedCacheKey, token: TestContext.Current.CancellationToken)).Should().NotBeNull();
 
         await _externalServiceClient.Received(1).CallAsync(
             "UNITY",

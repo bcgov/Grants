@@ -1,7 +1,7 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { Formio } from 'formiojs';
+import { Formio } from '@formio/js';
 import { SubmissionPdfService } from '../../core/services/submission-pdf.service';
 
 /**
@@ -52,6 +52,7 @@ interface FormioComponentSchema {
   // emulated encapsulation's rewritten selectors (`button[_ngcontent-c123]`) would silently fail to
   // match them. This page has no shared layout to protect against style leakage, so encapsulation is
   // disabled and every rule in the stylesheet is scoped manually via the `.submission-print-container` class.
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class SubmissionPrintComponent implements OnInit, OnDestroy {

@@ -12,7 +12,7 @@ public class SecurityResponseHeadersTests : IClassFixture<CustomWebApplicationFa
   [Fact]
   public async Task ResponsesIncludeNoCacheHeaders()
   {
-    using var response = await _client.GetAsync("/healthz");
+    using var response = await _client.GetAsync("/healthz", TestContext.Current.CancellationToken);
 
     response.EnsureSuccessStatusCode();
 
@@ -24,7 +24,7 @@ public class SecurityResponseHeadersTests : IClassFixture<CustomWebApplicationFa
   [Fact]
   public async Task ResponsesDoNotIncludeServerHeader()
   {
-    using var response = await _client.GetAsync("/healthz");
+    using var response = await _client.GetAsync("/healthz", TestContext.Current.CancellationToken);
 
     response.EnsureSuccessStatusCode();
 

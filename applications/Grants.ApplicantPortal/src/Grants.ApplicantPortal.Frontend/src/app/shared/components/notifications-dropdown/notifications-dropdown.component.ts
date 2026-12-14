@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -12,6 +12,7 @@ import { PluginEventDto } from '../../models/applicant-info.interface';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './notifications-dropdown.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./notifications-dropdown.component.scss']
 })
 export class NotificationsDropdownComponent implements OnInit, OnDestroy {

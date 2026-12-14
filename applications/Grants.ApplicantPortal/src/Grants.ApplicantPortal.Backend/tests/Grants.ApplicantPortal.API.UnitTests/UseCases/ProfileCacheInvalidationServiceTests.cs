@@ -35,11 +35,11 @@ public class ProfileCacheInvalidationServiceTests
         var profileId = Guid.NewGuid();
         var cacheKey = $"profile:{profileId}:UNITY:PROV1:CONTACTS";
 
-        await _cache.SetStringAsync(cacheKey, "some-data");
+        await _cache.SetStringAsync(cacheKey, "some-data", token: TestContext.Current.CancellationToken);
 
         await _sut.InvalidateProfileDataCacheAsync(profileId, "UNITY", "PROV1", "CONTACTS", CancellationToken.None);
 
-        var result = await _cache.GetStringAsync(cacheKey);
+        var result = await _cache.GetStringAsync(cacheKey, token: TestContext.Current.CancellationToken);
         result.Should().BeNull();
     }
 
@@ -60,12 +60,12 @@ public class ProfileCacheInvalidationServiceTests
         var targetKey = $"profile:{profileId}:UNITY:PROV1:CONTACTS";
         var otherKey = $"profile:{profileId}:UNITY:PROV1:ADDRESSES";
 
-        await _cache.SetStringAsync(targetKey, "contacts-data");
-        await _cache.SetStringAsync(otherKey, "addresses-data");
+        await _cache.SetStringAsync(targetKey, "contacts-data", token: TestContext.Current.CancellationToken);
+        await _cache.SetStringAsync(otherKey, "addresses-data", token: TestContext.Current.CancellationToken);
 
         await _sut.InvalidateProfileDataCacheAsync(profileId, "UNITY", "PROV1", "CONTACTS", CancellationToken.None);
 
-        (await _cache.GetStringAsync(targetKey)).Should().BeNull();
-        (await _cache.GetStringAsync(otherKey)).Should().Be("addresses-data");
+        (await _cache.GetStringAsync(targetKey, token: TestContext.Current.CancellationToken)).Should().BeNull();
+        (await _cache.GetStringAsync(otherKey, token: TestContext.Current.CancellationToken)).Should().Be("addresses-data");
     }
 }

@@ -12,7 +12,7 @@ You are a fast, read-only code search agent for the Grants Applicant Portal mono
 applications/
 ├── Grants.ApplicantPortal/
 │   ├── src/
-│   │   ├── Grants.ApplicantPortal.Frontend/   # Angular 20 SPA
+│   │   ├── Grants.ApplicantPortal.Frontend/   # Angular 22 SPA
 │   │   │   ├── src/app/core/                  # services, guards, interceptors
 │   │   │   ├── src/app/features/              # lazy-loaded feature pages
 │   │   │   └── src/app/shared/                # reusable components

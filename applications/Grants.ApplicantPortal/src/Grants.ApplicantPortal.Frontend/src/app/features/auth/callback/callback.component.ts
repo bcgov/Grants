@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { Router } from '@angular/router';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { take, timeout } from 'rxjs/operators';
@@ -8,8 +8,9 @@ import { WorkspaceService } from '../../../core/services/workspace.service';
 @Component({
   selector: 'app-auth-callback',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './callback.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./callback.component.scss'],
 })
 export class CallbackComponent implements OnInit {

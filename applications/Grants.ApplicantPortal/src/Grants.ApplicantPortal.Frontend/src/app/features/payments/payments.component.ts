@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { PaymentData } from '../../shared/models/applicant-info.interface';
@@ -15,8 +15,9 @@ import { WorkspaceState } from '../../shared/models/workspace.interface';
 @Component({
   selector: 'app-payments',
   standalone: true,
-  imports: [CommonModule, DatatableComponent],
+  imports: [DatatableComponent],
   templateUrl: './payments.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./payments.component.scss'],
 })
 export class PaymentsComponent implements OnInit, OnDestroy {

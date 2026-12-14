@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, ActivatedRoute } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
@@ -68,7 +68,7 @@ describe('WorkspaceSelectorComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WorkspaceSelectorComponent],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: WorkspaceService, useValue: workspaceServiceSpy },
         { provide: AuthService, useValue: authServiceSpy },

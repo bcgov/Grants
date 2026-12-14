@@ -1,10 +1,10 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 
 @Component({
   selector: 'app-loading-overlay',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   template: `
     @if (isVisible) {
       <div class="loading-overlay-card" [class.transparent]="transparent">
@@ -19,6 +19,7 @@ import { CommonModule } from '@angular/common';
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./loading-overlay.component.scss']
 })
 export class LoadingOverlayComponent {

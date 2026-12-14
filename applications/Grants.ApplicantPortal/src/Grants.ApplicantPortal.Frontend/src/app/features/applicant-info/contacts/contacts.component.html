@@ -11,7 +11,7 @@
           type="button"
           class="btn btn-primary btn-sm"
           (click)="onAddContact()"
-        >
+          >
           Add
         </button>
       } @else if (hasMultipleOrgs) {
@@ -20,7 +20,7 @@
           class="d-none d-md-inline-block disabled-action-info"
           [appTooltip]="'Multiple organization records found — please contact support to consolidate before managing contacts'"
           aria-label="Info: Multiple organization records found"
-        >
+          >
           <img src="images/icons/info.svg" alt="" class="disabled-action-icon" />
         </button>
       }
@@ -36,43 +36,43 @@
   <div class="card-body">
     <div class="contacts-container">
       @if (isLoading) {
-      <div class="primary-loading-state">
-        <div class="visually-hidden" aria-live="polite">Loading contacts...</div>
-        <div class="loading-skeleton">
-          <div class="skeleton-header"></div>
-          <div class="skeleton-content">
-            <div class="skeleton-line"></div>
-            <div class="skeleton-line short"></div>
-            <div class="skeleton-line"></div>
+        <div class="primary-loading-state">
+          <div class="visually-hidden" aria-live="polite">Loading contacts...</div>
+          <div class="loading-skeleton">
+            <div class="skeleton-header"></div>
+            <div class="skeleton-content">
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line short"></div>
+              <div class="skeleton-line"></div>
+            </div>
           </div>
         </div>
-      </div>
       } @else if (primaryContact) {
-      <div id="primary-contact-info" data-cy="primary-contact-info" class="primary-contact-info">
-        <h6 class="mb-2">PRIMARY CONTACT</h6>
-        <div class="row">
-          <div class="col-md-3 col-sm-6">
-            <label for="primary-contact-name" class="form-label">Name</label>
-            <p id="primary-contact-name" class="contact-value">{{ primaryContact.name }}</p>
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="primary-contact-email" class="form-label">Email</label>
-            <p id="primary-contact-email" class="contact-value">{{ primaryContact.email }}</p>
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="primary-contact-phone" class="form-label">Phone</label>
-            <p id="primary-contact-phone" class="contact-value">{{ primaryContact.workPhoneNumber }}</p>
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="primary-contact-title" class="form-label">Title</label>
-            <p id="primary-contact-title" class="contact-value">{{ primaryContact.title }}</p>
+        <div id="primary-contact-info" data-cy="primary-contact-info" class="primary-contact-info">
+          <h6 class="mb-2">PRIMARY CONTACT</h6>
+          <div class="row">
+            <div class="col-md-3 col-sm-6">
+              <label for="primary-contact-name" class="form-label">Name</label>
+              <p id="primary-contact-name" class="contact-value">{{ primaryContact.name }}</p>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <label for="primary-contact-email" class="form-label">Email</label>
+              <p id="primary-contact-email" class="contact-value">{{ primaryContact.email }}</p>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <label for="primary-contact-phone" class="form-label">Phone</label>
+              <p id="primary-contact-phone" class="contact-value">{{ primaryContact.workPhoneNumber }}</p>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <label for="primary-contact-title" class="form-label">Title</label>
+              <p id="primary-contact-title" class="contact-value">{{ primaryContact.title }}</p>
+            </div>
           </div>
         </div>
-      </div>
       } @else {
-      <div id="no-primary-contact" data-cy="no-primary-contact" class="no-primary-contact text-center text-muted">
-        <p>No primary contact found. Click "Add" to create a contact.</p>
-      </div>
+        <div id="no-primary-contact" data-cy="no-primary-contact" class="no-primary-contact text-center text-muted">
+          <p>No primary contact found. Click "Add" to create a contact.</p>
+        </div>
       }
 
       <!-- Contacts Table -->
@@ -83,275 +83,279 @@
         [loading]="isLoading"
         (actionClick)="onContactAction($event)"
       ></app-datatable>
-</div>
-
-<!-- Add Contact Modal -->
-<dialog id="contact-modal" data-cy="contact-modal" class="modal fade ap-edit-modal" [class.show]="showAddContactModal" [style.display]="showAddContactModal ? 'block' : 'none'" tabindex="-1" aria-labelledby="add-contact-modal-label" [attr.aria-hidden]="!showAddContactModal">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="add-contact-modal-label" data-cy="add-contact-modal-label">
-          {{ isEditMode ? 'Edit Contact' : 'Add New Contact' }}
-        </h5>
-        <button type="button" id="contact-modal-close-btn" data-cy="contact-modal-close-btn" class="btn-close" (click)="onCancelAddContact()" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <!-- Error Display -->
-        @if (saveContactError) {
-          <div class="alert alert-danger" role="alert">
-            <i class="fas fa-exclamation-triangle me-2"></i>
-            {{ saveContactError }}
-          </div>
-        }
-        
-        <form #contactForm="ngForm">
-          <div class="row">
-            <div class="col-md-6">
-              <div class="mb-3">
-                <label for="contact-role" class="form-label">Role <span class="text-danger">*</span></label>
-                <select 
-                  class="form-select" 
-                  [class.is-invalid]="formSubmitted && contactRole.invalid"
-                  id="contact-role" 
-                  data-cy="contact-role"
-                  [(ngModel)]="newContact.role" 
-                  name="role"
-                  #contactRole="ngModel"
-                  required
-                  [disabled]="isSavingContact">                                    
-                  <option value="" disabled>Select a role</option>
-                  @for (role of contactRoles; track role.key) {
-                    <option [value]="role.key">{{ role.label }}</option>
-                  }
-                </select>
-                @if (formSubmitted && contactRole.invalid) {
-                  <div class="invalid-feedback">
-                    Role is required
-                  </div>
-                }
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="form-check mt-4 pt-2">
-                <input 
-                  class="form-check-input" 
-                  type="checkbox" 
-                  id="contact-is-primary" 
-                  data-cy="contact-is-primary"
-                  [(ngModel)]="newContact.isPrimary" 
-                  name="isPrimary"
-                  [disabled]="isSavingContact">
-                <label class="form-check-label" for="contact-is-primary">
-                  Set as Primary Contact
-                </label>
-              </div>
-            </div>
-          </div>
-          
-          <div class="row">
-            <div class="col-md-6">
-              <div class="mb-3">
-                <label for="contact-full-name" class="form-label">Name <span class="text-danger">*</span></label>
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  [class.is-invalid]="(formSubmitted && contactName.invalid) || nameValidationError"
-                  id="contact-full-name" 
-                  data-cy="contact-full-name"
-                  [(ngModel)]="newContact.name" 
-                  (input)="onNameChange()"
-                  name="fullName"
-                  #contactName="ngModel"
-                  placeholder="First and Last Name"
-                  [disabled]="isSavingContact"
-                  required
-                  minlength="2"
-                  maxlength="250">
-                @if (formSubmitted && contactName.errors?.['required']) {
-                  <div class="invalid-feedback">
-                    Contact name is required.
-                  </div>
-                } @else if (formSubmitted && contactName.errors?.['minlength']) {
-                  <div class="invalid-feedback">
-                    Name must be at least 2 characters.
-                  </div>
-                } @else if (nameValidationError) {
-                  <div class="invalid-feedback">
-                    {{ nameValidationError }}
-                  </div>
-                }
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-3">
-                <label for="contact-title" class="form-label">Title</label>
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  [class.is-invalid]="formSubmitted && contactTitle.invalid"
-                  id="contact-title" 
-                  data-cy="contact-title"
-                  [(ngModel)]="newContact.title" 
-                  name="title"
-                  #contactTitle="ngModel"
-                  maxlength="200"
-                  [disabled]="isSavingContact">
-              </div>
-            </div>
-          </div>
-          
-          <div class="row">
-            <div class="col-md-6">
-              <div class="mb-3">
-                <label for="contact-email" class="form-label">Email</label>
-                <input 
-                  type="email" 
-                  class="form-control" 
-                  [class.is-invalid]="(formSubmitted && contactEmail.invalid) || emailValidationError"
-                  id="contact-email" 
-                  data-cy="contact-email"
-                  [(ngModel)]="newContact.email" 
-                  (input)="onEmailChange()"
-                  name="email"
-                  #contactEmail="ngModel"
-                  email
-                  [disabled]="isSavingContact">
-                @if (formSubmitted && contactEmail.errors?.['email']) {
-                  <div class="invalid-feedback">
-                    Please enter a valid email address
-                  </div>
-                } @else if (emailValidationError) {
-                  <div class="invalid-feedback">
-                    {{ emailValidationError }}
-                  </div>
-                }
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-3">
-                <label for="contact-phone" class="form-label">Phone</label>
-                <input 
-                  type="tel" 
-                  class="form-control" 
-                  [class.is-invalid]="formSubmitted && contactPhone.invalid"
-                  id="contact-phone" 
-                  data-cy="contact-phone"
-                  [(ngModel)]="newContact.workPhoneNumber" 
-                  name="phone"
-                  #contactPhone="ngModel"
-                  pattern="^[+]?[0-9\-\.\(\)\s]*$"
-                  [disabled]="isSavingContact">
-                @if (formSubmitted && contactPhone.errors?.['pattern']) {
-                  <div class="invalid-feedback">
-                    Phone number format is invalid.
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-        </form>
-      </div>
-      <div class="modal-footer">
-        <button 
-          type="button" 
-          id="contact-modal-cancel-btn"
-          data-cy="contact-modal-cancel-btn"
-          class="btn btn-secondary" 
-          (click)="onCancelAddContact()"
-          [disabled]="isSavingContact">
-          Cancel
-        </button>
-        <button 
-          type="button" 
-          id="contact-modal-save-btn"
-          data-cy="contact-modal-save-btn"
-          class="btn btn-primary" 
-          (click)="onSaveNewContact()"
-          [disabled]="isSavingContact">
-          @if (isSavingContact) {
-            <output class="spinner-border spinner-border-sm me-2" aria-hidden="true"></output>
-            {{ isEditMode ? 'Updating...' : 'Creating...' }}
-          } @else {
-            {{ isEditMode ? 'Update' : 'Create' }}
-          }
-        </button>
-      </div>
     </div>
-  </div>
-</dialog>
 
-<!-- Modal Backdrop -->
-<div class="modal-backdrop fade" [class.show]="showAddContactModal" [style.display]="showAddContactModal ? 'block' : 'none'" *ngIf="showAddContactModal"></div>
+    <!-- Add Contact Modal -->
+    <dialog id="contact-modal" data-cy="contact-modal" class="modal fade ap-edit-modal" [class.show]="showAddContactModal" [style.display]="showAddContactModal ? 'block' : 'none'" tabindex="-1" aria-labelledby="add-contact-modal-label" [attr.aria-hidden]="!showAddContactModal">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="add-contact-modal-label" data-cy="add-contact-modal-label">
+              {{ isEditMode ? 'Edit Contact' : 'Add New Contact' }}
+            </h5>
+            <button type="button" id="contact-modal-close-btn" data-cy="contact-modal-close-btn" class="btn-close" (click)="onCancelAddContact()" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <!-- Error Display -->
+            @if (saveContactError) {
+              <div class="alert alert-danger" role="alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                {{ saveContactError }}
+              </div>
+            }
 
-<!-- Delete Confirmation Modal -->
-<dialog id="contact-delete-modal" data-cy="contact-delete-modal" class="modal fade ap-delete-modal" [class.show]="showDeleteConfirmModal" [style.display]="showDeleteConfirmModal ? 'block' : 'none'" tabindex="-1" aria-labelledby="delete-contact-modal-label" [attr.aria-hidden]="!showDeleteConfirmModal">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content delete-modal">
-      <div class="modal-header delete-modal-header">
-        <h5 class="modal-title delete-modal-title" id="delete-contact-modal-label" data-cy="delete-contact-modal-label">
-          Remove Contact
-        </h5>
-        <button type="button" class="btn-close delete-modal-close" (click)="onCancelDeleteContact()" aria-label="Close" [disabled]="isDeletingContact"></button>
-      </div>
-      <div class="modal-body delete-modal-body">
-        <!-- Error Display -->
-        @if (deleteContactError) {
-          <div class="alert delete-modal-error" role="alert">
-            {{ deleteContactError }}
+            <form #contactForm="ngForm">
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="contact-role" class="form-label">Role <span class="text-danger">*</span></label>
+                    <select
+                      class="form-select"
+                      [class.is-invalid]="formSubmitted && contactRole.invalid"
+                      id="contact-role"
+                      data-cy="contact-role"
+                      [(ngModel)]="newContact.role"
+                      name="role"
+                      #contactRole="ngModel"
+                      required
+                      [disabled]="isSavingContact">
+                      <option value="" disabled>Select a role</option>
+                      @for (role of contactRoles; track role.key) {
+                        <option [value]="role.key">{{ role.label }}</option>
+                      }
+                    </select>
+                    @if (formSubmitted && contactRole.invalid) {
+                      <div class="invalid-feedback">
+                        Role is required
+                      </div>
+                    }
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-check mt-4 pt-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="contact-is-primary"
+                      data-cy="contact-is-primary"
+                      [(ngModel)]="newContact.isPrimary"
+                      name="isPrimary"
+                      [disabled]="isSavingContact">
+                      <label class="form-check-label" for="contact-is-primary">
+                        Set as Primary Contact
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="col-md-6">
+                    <div class="mb-3">
+                      <label for="contact-full-name" class="form-label">Name <span class="text-danger">*</span></label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        [class.is-invalid]="(formSubmitted && contactName.invalid) || nameValidationError"
+                        id="contact-full-name"
+                        data-cy="contact-full-name"
+                        [(ngModel)]="newContact.name"
+                        (input)="onNameChange()"
+                        name="fullName"
+                        #contactName="ngModel"
+                        placeholder="First and Last Name"
+                        [disabled]="isSavingContact"
+                        required
+                        minlength="2"
+                        maxlength="250">
+                        @if (formSubmitted && contactName.errors?.['required']) {
+                          <div class="invalid-feedback">
+                            Contact name is required.
+                          </div>
+                        } @else if (formSubmitted && contactName.errors?.['minlength']) {
+                          <div class="invalid-feedback">
+                            Name must be at least 2 characters.
+                          </div>
+                        } @else if (nameValidationError) {
+                          <div class="invalid-feedback">
+                            {{ nameValidationError }}
+                          </div>
+                        }
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="mb-3">
+                        <label for="contact-title" class="form-label">Title</label>
+                        <input
+                          type="text"
+                          class="form-control"
+                          [class.is-invalid]="formSubmitted && contactTitle.invalid"
+                          id="contact-title"
+                          data-cy="contact-title"
+                          [(ngModel)]="newContact.title"
+                          name="title"
+                          #contactTitle="ngModel"
+                          maxlength="200"
+                          [disabled]="isSavingContact">
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="contact-email" class="form-label">Email</label>
+                          <input
+                            type="email"
+                            class="form-control"
+                            [class.is-invalid]="(formSubmitted && contactEmail.invalid) || emailValidationError"
+                            id="contact-email"
+                            data-cy="contact-email"
+                            [(ngModel)]="newContact.email"
+                            (input)="onEmailChange()"
+                            name="email"
+                            #contactEmail="ngModel"
+                            email
+                            [disabled]="isSavingContact">
+                            @if (formSubmitted && contactEmail.errors?.['email']) {
+                              <div class="invalid-feedback">
+                                Please enter a valid email address
+                              </div>
+                            } @else if (emailValidationError) {
+                              <div class="invalid-feedback">
+                                {{ emailValidationError }}
+                              </div>
+                            }
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="mb-3">
+                            <label for="contact-phone" class="form-label">Phone</label>
+                            <input
+                              type="tel"
+                              class="form-control"
+                              [class.is-invalid]="formSubmitted && contactPhone.invalid"
+                              id="contact-phone"
+                              data-cy="contact-phone"
+                              [(ngModel)]="newContact.workPhoneNumber"
+                              name="phone"
+                              #contactPhone="ngModel"
+                              pattern="^[+]?[0-9\-\.\(\)\s]*$"
+                              [disabled]="isSavingContact">
+                              @if (formSubmitted && contactPhone.errors?.['pattern']) {
+                                <div class="invalid-feedback">
+                                  Phone number format is invalid.
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                    <div class="modal-footer">
+                      <button
+                        type="button"
+                        id="contact-modal-cancel-btn"
+                        data-cy="contact-modal-cancel-btn"
+                        class="btn btn-secondary"
+                        (click)="onCancelAddContact()"
+                        [disabled]="isSavingContact">
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        id="contact-modal-save-btn"
+                        data-cy="contact-modal-save-btn"
+                        class="btn btn-primary"
+                        (click)="onSaveNewContact()"
+                        [disabled]="isSavingContact">
+                        @if (isSavingContact) {
+                          <output class="spinner-border spinner-border-sm me-2" aria-hidden="true"></output>
+                          {{ isEditMode ? 'Updating...' : 'Creating...' }}
+                        } @else {
+                          {{ isEditMode ? 'Update' : 'Create' }}
+                        }
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </dialog>
+
+              <!-- Modal Backdrop -->
+              @if (showAddContactModal) {
+                <div class="modal-backdrop fade" [class.show]="showAddContactModal" [style.display]="showAddContactModal ? 'block' : 'none'"></div>
+              }
+
+              <!-- Delete Confirmation Modal -->
+              <dialog id="contact-delete-modal" data-cy="contact-delete-modal" class="modal fade ap-delete-modal" [class.show]="showDeleteConfirmModal" [style.display]="showDeleteConfirmModal ? 'block' : 'none'" tabindex="-1" aria-labelledby="delete-contact-modal-label" [attr.aria-hidden]="!showDeleteConfirmModal">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content delete-modal">
+                    <div class="modal-header delete-modal-header">
+                      <h5 class="modal-title delete-modal-title" id="delete-contact-modal-label" data-cy="delete-contact-modal-label">
+                        Remove Contact
+                      </h5>
+                      <button type="button" class="btn-close delete-modal-close" (click)="onCancelDeleteContact()" aria-label="Close" [disabled]="isDeletingContact"></button>
+                    </div>
+                    <div class="modal-body delete-modal-body">
+                      <!-- Error Display -->
+                      @if (deleteContactError) {
+                        <div class="alert delete-modal-error" role="alert">
+                          {{ deleteContactError }}
+                        </div>
+                      }
+
+                      @if (contactToDelete) {
+                        <p class="delete-modal-question">Are you sure you want to remove <strong>{{ contactToDelete.name }}</strong> from your contacts?</p>
+                        <p class="delete-modal-warning">This action cannot be undone.</p>
+
+                        <div class="delete-modal-details">
+                          <div class="details-header">Contact Information</div>
+                          <div class="details-row">
+                            <span class="details-label">Name:</span>
+                            <span class="details-value">{{ contactToDelete.name }}</span>
+                          </div>
+                          <div class="details-row">
+                            <span class="details-label">Email:</span>
+                            <span class="details-value">{{ contactToDelete.email }}</span>
+                          </div>
+                          <div class="details-row">
+                            <span class="details-label">Type:</span>
+                            <span class="details-value">{{ contactToDelete.role }}</span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                    <div class="modal-footer delete-modal-footer">
+                      <button
+                        type="button"
+                        id="contact-delete-cancel-btn"
+                        data-cy="contact-delete-cancel-btn"
+                        class="btn delete-modal-cancel"
+                        (click)="onCancelDeleteContact()"
+                        [disabled]="isDeletingContact">
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        id="contact-delete-confirm-btn"
+                        data-cy="contact-delete-confirm-btn"
+                        class="btn delete-modal-confirm"
+                        (click)="onConfirmDeleteContact()"
+                        [disabled]="isDeletingContact">
+                        @if (isDeletingContact) {
+                          <output class="spinner-border spinner-border-sm me-2" aria-hidden="true"></output>
+                          Removing...
+                        } @else {
+                          Remove Contact
+                        }
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </dialog>
+            </div>
           </div>
-        }
-        
-        @if (contactToDelete) {
-          <p class="delete-modal-question">Are you sure you want to remove <strong>{{ contactToDelete.name }}</strong> from your contacts?</p>
-          <p class="delete-modal-warning">This action cannot be undone.</p>
-          
-          <div class="delete-modal-details">
-            <div class="details-header">Contact Information</div>
-            <div class="details-row">
-              <span class="details-label">Name:</span>
-              <span class="details-value">{{ contactToDelete.name }}</span>
-            </div>
-            <div class="details-row">
-              <span class="details-label">Email:</span>
-              <span class="details-value">{{ contactToDelete.email }}</span>
-            </div>
-            <div class="details-row">
-              <span class="details-label">Type:</span>
-              <span class="details-value">{{ contactToDelete.role }}</span>
-            </div>
-          </div>
-        }
-      </div>
-      <div class="modal-footer delete-modal-footer">
-        <button 
-          type="button" 
-          id="contact-delete-cancel-btn"
-          data-cy="contact-delete-cancel-btn"
-          class="btn delete-modal-cancel" 
-          (click)="onCancelDeleteContact()"
-          [disabled]="isDeletingContact">
-          Cancel
-        </button>
-        <button 
-          type="button" 
-          id="contact-delete-confirm-btn"
-          data-cy="contact-delete-confirm-btn"
-          class="btn delete-modal-confirm" 
-          (click)="onConfirmDeleteContact()"
-          [disabled]="isDeletingContact">
-          @if (isDeletingContact) {
-            <output class="spinner-border spinner-border-sm me-2" aria-hidden="true"></output>
-            Removing...
-          } @else {
-            Remove Contact
+
+          <!-- Delete Modal Backdrop -->
+          @if (showDeleteConfirmModal) {
+            <div class="modal-backdrop fade" [class.show]="showDeleteConfirmModal" [style.display]="showDeleteConfirmModal ? 'block' : 'none'"></div>
           }
-        </button>
-      </div>
-    </div>
-  </div>
-    </dialog>
-  </div>
-</div>
-
-<!-- Delete Modal Backdrop -->
-<div class="modal-backdrop fade" [class.show]="showDeleteConfirmModal" [style.display]="showDeleteConfirmModal ? 'block' : 'none'" *ngIf="showDeleteConfirmModal"></div>
