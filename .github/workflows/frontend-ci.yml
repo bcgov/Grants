@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, test, main]
     paths:
       - "applications/Grants.ApplicantPortal/src/Grants.ApplicantPortal.Frontend/**"
       - ".github/workflows/frontend-ci.yml"

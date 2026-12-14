@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, test, main]
     paths:
       - "applications/Grants.ApplicantPortal/src/Grants.ApplicantPortal.Backend/**"
       - ".github/workflows/backend-ci.yml"
