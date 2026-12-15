@@ -12,13 +12,8 @@ function loadEnvConfig(env: string): Record<string, unknown> {
     );
   }
 
-  // Per-env file takes precedence so existing local setups keep working.
   const configPath = path.resolve(__dirname, `cypress/config/${env}.json`);
-  if (fs.existsSync(configPath)) {
-    return JSON.parse(fs.readFileSync(configPath, "utf-8"));
-  }
-
-  // Fallback: the combined file, same shape as the GRANTS_CYPRESS_CONFIG CI
+  // The combined file has the same shape as the GRANTS_CYPRESS_CONFIG CI
   // secret — one CYPRESS_CONFIG_<ENV> key per environment.
   const combinedPath = path.resolve(__dirname, "cypress/config/grants-cypress-config.json");
   const key = `CYPRESS_CONFIG_${env.toUpperCase()}`;
@@ -31,6 +26,10 @@ function loadEnvConfig(env: string): Record<string, unknown> {
     if (entry) {
       return entry as Record<string, unknown>;
     }
+  }
+
+  if (fs.existsSync(configPath)) {
+    return JSON.parse(fs.readFileSync(configPath, "utf-8"));
   }
 
   throw new Error(

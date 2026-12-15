@@ -27,7 +27,7 @@ This document provides a guide for the Grants Applicant Portal SonarCloud integr
 
 **Technology Stack:**
 
-- **Frontend:** Angular 20+ with Server-Side Rendering
+- **Frontend:** Angular 22+ with Server-Side Rendering
 - **Backend:** .NET 10.0 with Clean Architecture
 - **Database:** PostgreSQL 17 with Entity Framework Core 7.0
 - **Testing:** Karma/Jasmine (Frontend), xUnit (Backend), Cypress (E2E)
@@ -83,7 +83,7 @@ sonar.tests=tests
 **Language Configuration:**
 
 - .NET 10.0
-- TypeScript/JavaScript (Angular 20+)
+- TypeScript/JavaScript (Angular 22+)
 - HTML/CSS/SCSS
 - Java 17 (for SonarCloud scanner)
 

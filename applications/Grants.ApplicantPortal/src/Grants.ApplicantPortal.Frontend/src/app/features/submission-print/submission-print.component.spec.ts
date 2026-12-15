@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { Formio } from 'formiojs';
+import { Formio } from '@formio/js';
 
 import { SubmissionPrintComponent } from './submission-print.component';
 import { SubmissionPdfService } from '../../core/services/submission-pdf.service';

@@ -15,7 +15,7 @@ Read one existing feature component — e.g. `applications/Grants.ApplicantPorta
 
 - **`<name>.component.ts`** — standalone Angular component:
   - `selector: 'app-<name>'`, `standalone: true`
-  - Use Angular 20 built-in control flow (`@if`, `@for`, `@switch`) — not `*ngIf` / `*ngFor`
+  - Use Angular 22 built-in control flow (`@if`, `@for`, `@switch`) — not `*ngIf` / `*ngFor`
   - Import individual directives (`RouterLink`, `AsyncPipe`) only if the template uses them
   - Do NOT import `CommonModule` or `RouterModule`
 

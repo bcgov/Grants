@@ -85,7 +85,7 @@ Common icons in use: `fa-chevron-right`, `fa-chevron-left`, `fa-spinner fa-spin`
 
 ### Control flow
 
-New code **must** use Angular 20 built-in control flow:
+New code **must** use Angular 22 built-in control flow:
 
 ```html
 @if (condition) { ... }

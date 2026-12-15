@@ -154,7 +154,7 @@
             id="org-name"
             data-cy="org-name"
             type="text"
-            [value]="organizationInfo?.orgName"
+            [value]="$safeNavigationMigration(organizationInfo?.orgName)"
             disabled
             class="form-control"
           />
@@ -167,7 +167,7 @@
             id="reg-number"
             data-cy="reg-number"
             type="text"
-            [value]="organizationInfo?.orgNumber"
+            [value]="$safeNavigationMigration(organizationInfo?.orgNumber)"
             disabled
             class="form-control"
           />
@@ -182,7 +182,7 @@
           <input
             id="org-status"
             data-cy="org-status"
-            [value]="organizationInfo?.orgStatus"
+            [value]="$safeNavigationMigration(organizationInfo?.orgStatus)"
             disabled
             class="form-control"
           />

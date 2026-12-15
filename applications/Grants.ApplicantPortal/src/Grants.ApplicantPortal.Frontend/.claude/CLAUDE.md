@@ -1,16 +1,16 @@
 # Grants Applicant Portal — Frontend
 
-Angular 20 SPA for BC Government grants applicants. Served by an Express.js container on OpenShift.
+Angular 22 SPA for BC Government grants applicants. Served by an Express.js container on OpenShift.
 
 ## Tech Stack
 
-- **Framework**: Angular 20 (standalone components, signals-ready)
+- **Framework**: Angular 22 (standalone components, signals-ready)
 - **Auth**: Keycloak via `angular-auth-oidc-client` (OIDC/OAuth2)
 - **Styling**: BC Gov Bootstrap v5 theme + SCSS
 - **Icons**: Font Awesome 6
 - **Testing**: Karma + Jasmine
 - **Server**: Express.js (`server.js`) — SPA serving, API proxy, rate limiting, health endpoints
-- **Container**: Docker multi-stage (Node 22-slim), OpenShift deployment
+- **Container**: Docker multi-stage (Node 24-slim), OpenShift deployment
 - **Analytics**: Matomo (`ngx-matomo-client`)
 
 **Rule**: Business logic belongs in `core/services`. UI logic belongs in `features`. Reusable UI belongs in `shared`. Never import `features` from `core` or `shared`.

@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, test, main]
     paths:
       - "applications/Grants.ApplicantPortal/src/Grants.ApplicantPortal.Frontend/**"
       - ".github/workflows/frontend-ci.yml"
@@ -18,6 +18,9 @@ jobs:
   build-and-test:
     name: Build & Test (Angular)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Checkout
@@ -26,15 +29,57 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: "24"
           cache: "npm"
           cache-dependency-path: applications/Grants.ApplicantPortal/src/Grants.ApplicantPortal.Frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
+      # Output is kept so the summary step can read Karma's final totals.
       - name: Run unit tests
-        run: npm test -- --no-progress --watch=false --browsers=ChromeHeadless
+        run: |
+          set -o pipefail
+          npm test -- --no-progress --watch=false --browsers=ChromeHeadless 2>&1 | tee "$RUNNER_TEMP/karma.log"
+
+      # Same summary as Unity's PR checks, posted as a PR comment.
+      # Runs even when tests fail so failures are reported.
+      - name: Extract test totals
+        id: extract
+        if: ${{ !cancelled() }}
+        run: |
+          LINE=$(sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$RUNNER_TEMP/karma.log" 2>/dev/null | grep -oE 'Executed [0-9]+ of [0-9]+.*' | tail -1 || true)
+          EXECUTED=$(echo "$LINE" | sed -nE 's/^Executed ([0-9]+) of.*/\1/p')
+          FAILED=$(echo "$LINE" | sed -nE 's/.*\(([0-9]+) FAILED\).*/\1/p')
+          SKIPPED=$(echo "$LINE" | sed -nE 's/.*\(skipped ([0-9]+)\).*/\1/p')
+          EXECUTED=${EXECUTED:-0}; FAILED=${FAILED:-0}; SKIPPED=${SKIPPED:-0}
+          PASSED=$((EXECUTED - FAILED))
+          echo "Passed: $PASSED, Failed: $FAILED, Skipped: $SKIPPED"
+          echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
+          echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
+          echo "skipped=$SKIPPED" >> "$GITHUB_OUTPUT"
+          if [[ "$FAILED" -gt 0 || "$EXECUTED" -eq 0 || "${{ job.status }}" != "success" ]]; then
+            echo "badge=![Tests](https://img.shields.io/badge/Tests-Failing-red)" >> "$GITHUB_OUTPUT"
+          else
+            echo "badge=![Tests](https://img.shields.io/badge/Tests-Passing-brightgreen)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Post PR comment
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: peter-evans/create-or-update-comment@v5
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body: |
+            ## 🧪 Frontend Unit Test Results (Angular)
+            ${{ steps.extract.outputs.badge }}
+            ### 📊 Summary
+            | Result | Count |
+            |--------|-------|
+            | ✅ Passed  | `${{ steps.extract.outputs.passed }}` |
+            | ❌ Failed  | `${{ steps.extract.outputs.failed }}` |
+            | ⚠️ Skipped | `${{ steps.extract.outputs.skipped }}` |
+            _Generated automatically by CI._
 
       - name: Build (production)
         run: npm run build

@@ -29,7 +29,7 @@ public class DemoPluginTests
     [Fact]
     public async Task GetProvidersAsync_ReturnsExpectedProviders_WithDisplayNameAndDefaultFromAddress()
     {
-        var providers = await _sut.GetProvidersAsync(Guid.NewGuid(), "subject");
+        var providers = await _sut.GetProvidersAsync(Guid.NewGuid(), "subject", TestContext.Current.CancellationToken);
 
         providers.Should().HaveCount(3);
 

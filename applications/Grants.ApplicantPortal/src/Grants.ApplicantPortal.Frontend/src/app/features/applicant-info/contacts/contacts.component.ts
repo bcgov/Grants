@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule, NgForm } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
@@ -36,12 +36,12 @@ interface ContactDisplay {
   selector: 'app-contacts',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     DatatableComponent,
-    TooltipDirective,
-  ],
+    TooltipDirective
+],
   templateUrl: './contacts.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./contacts.component.scss'],
 })
 export class ContactsComponent implements OnInit, OnDestroy, OnChanges {

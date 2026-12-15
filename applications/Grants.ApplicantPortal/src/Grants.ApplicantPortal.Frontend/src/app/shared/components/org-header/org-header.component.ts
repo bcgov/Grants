@@ -1,13 +1,14 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 
 export type OrgHeaderDisplayMode = 'org' | 'applicant';
 
 @Component({
   selector: 'app-org-header',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './org-header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./org-header.component.scss'],
 })
 export class OrgHeaderComponent {
