@@ -47,7 +47,7 @@ From `applications/`:
 | Docker | `.\local-docker.ps1 start` (first time: copy `Grants.ApplicantPortal\docker-compose.override.yml.example` to `docker-compose.override.yml`, then `.\local-docker.ps1 migrate`) | `.\local-docker.ps1 stop` | Frontend `http://localhost:4200`, API `http://localhost:5100` |
 | No Docker | `.\start-backend.ps1` (runs the DB migrator, then the API), then `.\start-frontend.ps1` | `.\stop-local.ps1` | Frontend `http://localhost:4200`, API `https://localhost:7000` |
 
-Running without Docker needs the .NET 10 SDK, Node.js 22, a trusted dev certificate (`dotnet dev-certs https --trust`) and Keycloak user-secrets (`Grants.ApplicantPortal\src\Grants.ApplicantPortal.Backend\scripts\setup-dev-secrets.ps1`). See the [orientation guide](documentation/handover/Applicant-Portal-Orientation.html) for details.
+Running without Docker needs the .NET 10 SDK, Node.js 24, a trusted dev certificate (`dotnet dev-certs https --trust`) and Keycloak user-secrets (`Grants.ApplicantPortal\src\Grants.ApplicantPortal.Backend\scripts\setup-dev-secrets.ps1`). See the [orientation guide](documentation/handover/Applicant-Portal-Orientation.html) for details.
 
 ## Documentation
 

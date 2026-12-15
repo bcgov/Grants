@@ -1,5 +1,5 @@
 # Use the official Node.js image as the frontend base image
-FROM node:22-slim AS build
+FROM node:24-slim AS build
 
 # Set the working directory
 WORKDIR /app
@@ -18,7 +18,7 @@ ARG BUILD_CONFIG=docker
 RUN echo "Building with config: ${BUILD_CONFIG}" && npm run "build:${BUILD_CONFIG}"
 
 # The final stage now runs the appropriate server
-FROM node:22-slim AS runtime
+FROM node:24-slim AS runtime
 
 # Set the working directory
 WORKDIR /app
