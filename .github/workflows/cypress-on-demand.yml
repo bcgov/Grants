@@ -13,8 +13,7 @@ name: Cypress E2E + ZAP — On Demand
 #                  suite runs, so ZAP inspects the authenticated pages reached
 #                  after the real BCeID/BCSC login.
 #   zap_baseline — ZAP spiders the site unauthenticated (login page, static
-#                  assets, site-wide headers/cookies) and opens/updates a
-#                  "ZAP Baseline Scan - <env>" issue.
+#                  assets, site-wide headers/cookies) and uploads an HTML report.
 
 on:
   workflow_dispatch:
@@ -51,7 +50,6 @@ permissions:
 
 env:
   CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT","prod":"CYPRESS_CONFIG_PROD"}')[inputs.env_name] }}
-  TARGET_URL: ${{ fromJSON('{"dev":"https://dev-grants.apps.silver.devops.gov.bc.ca/","dev2":"https://dev2-grants.apps.silver.devops.gov.bc.ca/","test":"https://test-grants.apps.silver.devops.gov.bc.ca/","uat":"https://uat-grants.apps.silver.devops.gov.bc.ca/","prod":"https://grants.gov.bc.ca/"}')[inputs.env_name] }}
   ENV_NAME: ${{ inputs.env_name }}
 
 jobs:
@@ -153,9 +151,9 @@ jobs:
         run: |
           set -euo pipefail
           ZAP=http://localhost:8090
-          # Use the baseUrl Cypress actually tested (from the secret), falling back to the default.
-          BASE=$(jq -r '.baseUrl // empty' "cypress/config/${ENV_NAME}.json" 2>/dev/null || true)
-          SITE=$(sed -E 's#^(https?://[^/]+).*#\1#' <<< "${BASE:-$TARGET_URL}")
+          # Report on the baseUrl Cypress actually tested (from GRANTS_CYPRESS_CONFIG).
+          BASE=$(jq -r '.baseUrl // empty' "cypress/config/${ENV_NAME}.json")
+          SITE=$(sed -E 's#^(https?://[^/]+).*#\1#' <<< "$BASE")
           # Let the passive scanner finish the queue of recorded requests.
           for i in $(seq 1 60); do
             LEFT=$(curl -fsS "$ZAP/JSON/pscan/view/recordsToScan/" | jq -r .recordsToScan)
@@ -207,19 +205,30 @@ jobs:
     runs-on:
       group: Larger Runners - OpenShift Static-IP
     timeout-minutes: 30
-    permissions:
-      contents: read
-      issues: write # ZAP opens/updates a findings issue
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Resolve target URL
+        # Same baseUrl Cypress uses for this env, so both scans hit the same deployment.
+        id: target
+        run: |
+          set -euo pipefail
+          URL=$(jq -r --arg k "$CONFIG_KEY" '.[$k] // empty | if type == "string" then fromjson else . end | .baseUrl // empty' <<< "$GRANTS_CYPRESS_CONFIG")
+          if [ -z "$URL" ]; then
+            echo "::error::No baseUrl for $CONFIG_KEY in GRANTS_CYPRESS_CONFIG" >&2
+            exit 1
+          fi
+          echo "Scanning $URL"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+        env:
+          GRANTS_CYPRESS_CONFIG: ${{ secrets.GRANTS_CYPRESS_CONFIG }}
+
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
-          target: ${{ env.TARGET_URL }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-          issue_title: "ZAP Baseline Scan - ${{ inputs.env_name }}"
+          target: ${{ steps.target.outputs.url }}
+          allow_issue_writing: false # Issues are disabled on this repo; results go to the artifact
           artifact_name: zap-baseline-${{ inputs.env_name }}
           # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
           cmd_options: "-j -m 3"

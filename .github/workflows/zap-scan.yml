@@ -7,7 +7,7 @@ name: ZAP Security Scan
 # Do NOT add zaproxy/action-api-scan or action-full-scan against prod; those are active
 # scans and belong in the lower environments once this is proven out.
 #
-# Findings open/update a GitHub issue and an HTML report is uploaded as an artifact.
+# Findings are uploaded as an HTML/JSON/Markdown report artifact (Issues are disabled on this repo).
 
 on:
   schedule:
@@ -16,7 +16,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: zap-scan-prod
@@ -38,8 +37,7 @@ jobs:
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ env.TARGET_URL }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-          issue_title: "ZAP Baseline Scan - Production"
+          allow_issue_writing: false # Issues are disabled on this repo; results go to the artifact
           artifact_name: zap-baseline-prod
           # -j: also run the AJAX spider so the Angular SPA routes are discovered
           # -m 3: cap the traditional spider at 3 minutes to keep load on prod light
