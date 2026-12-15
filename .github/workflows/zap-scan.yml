@@ -1,0 +1,47 @@
+name: ZAP Security Scan
+
+# OWASP ZAP baseline scan of the public production portal (same approach as bcgov/mds).
+#
+# PASSIVE ONLY: the baseline scan spiders the site and inspects responses
+# (headers, cookies, CSP, info leaks); it sends no attack payloads, so it is safe for prod.
+# Do NOT add zaproxy/action-api-scan or action-full-scan against prod; those are active
+# scans and belong in the lower environments once this is proven out.
+#
+# Findings open/update a GitHub issue and an HTML report is uploaded as an artifact.
+
+on:
+  schedule:
+    - cron: "0 8 * * *" # 08:00 UTC (midnight PST), off-peak
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: zap-scan-prod
+  cancel-in-progress: false
+
+env:
+  TARGET_URL: https://grants.gov.bc.ca/
+
+jobs:
+  frontend_baseline:
+    name: Production - ZAP Baseline Scan
+    runs-on: ubuntu-latest # prod is public, no static-IP runner needed
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: ${{ env.TARGET_URL }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          issue_title: "ZAP Baseline Scan - Production"
+          artifact_name: zap-baseline-prod
+          # -j: also run the AJAX spider so the Angular SPA routes are discovered
+          # -m 3: cap the traditional spider at 3 minutes to keep load on prod light
+          cmd_options: "-j -m 3"
+          fail_action: false

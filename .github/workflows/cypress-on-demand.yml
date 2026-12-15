@@ -1,12 +1,20 @@
-name: Cypress E2E — On Demand
+name: Cypress E2E + ZAP — On Demand
 
-# For spec development on feature/bugfix branches.
-# Trigger this manually from your branch in the GitHub Actions UI:
-#   Actions → Cypress E2E — On Demand → Run workflow → select your branch → pick env
+# Manually triggered Cypress run with optional OWASP ZAP security scanning.
+#   Actions → "Cypress E2E + ZAP — On Demand" → Run workflow → pick branch + env
 #
-# Your branch's specs are checked out and run against the chosen live environment.
-# Credentials come from the CYPRESS_CONFIG_DEV/TEST keys of the
-# GRANTS_CYPRESS_CONFIG repo secret — no extra setup needed.
+# Your branch's specs run against the chosen live environment. Credentials come
+# from the matching CYPRESS_CONFIG_<ENV> key of the GRANTS_CYPRESS_CONFIG repo
+# secret (same as cypress-e2e-runner.yml). Jobs run on the OpenShift Static-IP
+# larger runner, so every environment is reachable.
+#
+# ZAP modes (both PASSIVE: ZAP never sends attack payloads, so prod is safe):
+#   zap_proxy    — Cypress (and its browser) are routed through ZAP while the
+#                  suite runs, so ZAP inspects the authenticated pages reached
+#                  after the real BCeID/BCSC login.
+#   zap_baseline — ZAP spiders the site unauthenticated (login page, static
+#                  assets, site-wide headers/cookies) and opens/updates a
+#                  "ZAP Baseline Scan - <env>" issue.
 
 on:
   workflow_dispatch:
@@ -17,16 +25,202 @@ on:
         type: choice
         options:
           - dev
+          - dev2
           - test
+          - uat
+          - prod
         default: dev
+      spec:
+        description: "Optional spec glob, e.g. cypress/e2e/loginByBCSCFlow.cy.ts (blank = all)"
+        required: false
+        type: string
+        default: ""
+      zap_proxy:
+        description: "Route Cypress through ZAP (passive scan of authenticated pages)"
+        required: false
+        type: boolean
+        default: true
+      zap_baseline:
+        description: "Run a ZAP baseline (unauthenticated, passive) scan"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
+env:
+  CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT","prod":"CYPRESS_CONFIG_PROD"}')[inputs.env_name] }}
+  TARGET_URL: ${{ fromJSON('{"dev":"https://dev-grants.apps.silver.devops.gov.bc.ca/","dev2":"https://dev2-grants.apps.silver.devops.gov.bc.ca/","test":"https://test-grants.apps.silver.devops.gov.bc.ca/","uat":"https://uat-grants.apps.silver.devops.gov.bc.ca/","prod":"https://grants.gov.bc.ca/"}')[inputs.env_name] }}
+  ENV_NAME: ${{ inputs.env_name }}
+
 jobs:
   cypress:
-    uses: ./.github/workflows/cypress-e2e-runner.yml
-    with:
-      env_name: ${{ inputs.env_name }}
-      cypress_config_key: CYPRESS_CONFIG_${{ inputs.env_name == 'test' && 'TEST' || 'DEV' }}
-    secrets: inherit
+    name: Cypress — ${{ inputs.env_name }}${{ inputs.zap_proxy && ' (via ZAP)' || '' }}
+    runs-on:
+      group: Larger Runners - OpenShift Static-IP
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: applications/Grants.AutoUI
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: applications/Grants.AutoUI/package-lock.json
+
+      - name: Write environment config
+        # Extract this env's entry from GRANTS_CYPRESS_CONFIG into cypress/config/<env>.json.
+        # A value may be a nested object or a JSON string. Every non-URL string leaf is
+        # masked individually, since GitHub only masks the secret's raw text.
+        run: |
+          set -euo pipefail
+          if [ -z "$GRANTS_CYPRESS_CONFIG" ]; then
+            echo "::error::GRANTS_CYPRESS_CONFIG secret is not set" >&2
+            exit 1
+          fi
+          ENV_CONFIG=$(jq -c --arg k "$CONFIG_KEY" '.[$k] // empty | if type == "string" then fromjson else . end' <<< "$GRANTS_CYPRESS_CONFIG")
+          if [ -z "$ENV_CONFIG" ]; then
+            echo "::error::Key $CONFIG_KEY not found in GRANTS_CYPRESS_CONFIG" >&2
+            exit 1
+          fi
+          jq -r 'del(.environment, .CHEFS_ENV) | .. | strings | select(length > 0 and (test("^https?://") | not))' <<< "$ENV_CONFIG" | while IFS= read -r v; do
+            echo "::add-mask::$v"
+          done
+          echo "$ENV_CONFIG" > "cypress/config/${ENV_NAME}.json"
+        env:
+          GRANTS_CYPRESS_CONFIG: ${{ secrets.GRANTS_CYPRESS_CONFIG }}
+
+      - name: Install dependencies
+        # --ignore-scripts blocks dependency lifecycle scripts (Sonar githubactions:S6505).
+        # Cypress downloads its binary in postinstall, so install it explicitly afterwards.
+        run: |
+          npm ci --ignore-scripts
+          npx cypress install
+
+      # ── ZAP intercepting proxy ────────────────────────────────────────────
+      - name: Start ZAP proxy
+        id: zap
+        if: inputs.zap_proxy
+        continue-on-error: true # a ZAP problem must not block the Cypress run
+        run: |
+          set -euo pipefail
+          ZAP_DIR="$RUNNER_TEMP/zap"
+          mkdir -p "$ZAP_DIR" && chmod 777 "$ZAP_DIR"
+          docker run -d --name zap -p 8090:8090 -v "$ZAP_DIR:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap.sh -daemon -host 0.0.0.0 -port 8090 \
+            -config api.disablekey=true \
+            -config api.addrs.addr.name='.*' -config api.addrs.addr.regex=true
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:8090/JSON/core/view/version/ >/dev/null && break
+            sleep 5
+          done
+          echo "ZAP $(curl -fsS http://localhost:8090/JSON/core/view/version/ | jq -r .version) is up"
+          # ZAP re-signs HTTPS traffic with its own CA; Node must trust it.
+          curl -fsS http://localhost:8090/OTHER/core/other/rootcert/ -o "$ZAP_DIR/zap-root-ca.pem"
+          echo "dir=$ZAP_DIR" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run Cypress tests
+        run: |
+          ARGS=(--env "ENV=${ENV_NAME}")
+          [ -n "$SPEC" ] && ARGS+=(--spec "$SPEC")
+          if [ "$ZAP_READY" = "true" ]; then
+            # Cypress forwards its own and the browser's upstream traffic to HTTP(S)_PROXY.
+            export HTTP_PROXY=http://localhost:8090 HTTPS_PROXY=http://localhost:8090
+            export NO_PROXY=localhost,127.0.0.1
+            export NODE_EXTRA_CA_CERTS="$ZAP_DIR/zap-root-ca.pem"
+            echo "Routing Cypress through ZAP"
+          elif [ "$ZAP_WANTED" = "true" ]; then
+            echo "::warning::ZAP proxy failed to start; running Cypress without it"
+          fi
+          npm run cy:run -- "${ARGS[@]}"
+        env:
+          SPEC: ${{ inputs.spec }}
+          ZAP_WANTED: ${{ inputs.zap_proxy }}
+          ZAP_READY: ${{ steps.zap.outputs.ready }}
+          ZAP_DIR: ${{ steps.zap.outputs.dir }}
+
+      - name: Generate ZAP report
+        if: always() && steps.zap.outputs.ready == 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          ZAP=http://localhost:8090
+          # Use the baseUrl Cypress actually tested (from the secret), falling back to the default.
+          BASE=$(jq -r '.baseUrl // empty' "cypress/config/${ENV_NAME}.json" 2>/dev/null || true)
+          SITE=$(sed -E 's#^(https?://[^/]+).*#\1#' <<< "${BASE:-$TARGET_URL}")
+          # Let the passive scanner finish the queue of recorded requests.
+          for i in $(seq 1 60); do
+            LEFT=$(curl -fsS "$ZAP/JSON/pscan/view/recordsToScan/" | jq -r .recordsToScan)
+            [ "$LEFT" = "0" ] && break
+            echo "Passive scan: $LEFT records left"; sleep 5
+          done
+          # Report only on the portal, not the Keycloak/BCeID/BCSC hosts Cypress passed through.
+          for ext in html json; do
+            curl -fsS -G "$ZAP/JSON/reports/action/generate/" \
+              --data-urlencode "title=ZAP Passive Scan (Cypress) - Grants ${ENV_NAME}" \
+              --data-urlencode "template=traditional-$ext" \
+              --data-urlencode "sites=$SITE" \
+              --data-urlencode "reportDir=/zap/wrk" \
+              --data-urlencode "reportFileName=zap-proxy-${ENV_NAME}.$ext" >/dev/null
+          done
+          URLS=$(curl -fsS -G "$ZAP/JSON/core/view/urls/" --data-urlencode "baseurl=$SITE" | jq '.urls | length')
+          # Summary lists alert names/counts only; evidence stays in the artifact.
+          {
+            echo "## ZAP passive scan via Cypress — ${ENV_NAME}"
+            echo "Site: \`$SITE\` · URLs seen: $URLS"
+            echo
+            echo "| Risk | Alert | Instances |"
+            echo "| --- | --- | --- |"
+            jq -r '[.site[]?.alerts[]?] | sort_by(-(.riskcode|tonumber)) | .[] | "| \(.riskdesc) | \(.name) | \(.count) |"' \
+              "$ZAP_DIR/zap-proxy-${ENV_NAME}.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker stop zap >/dev/null || true
+
+      - name: Upload ZAP report
+        if: always() && steps.zap.outputs.ready == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: zap-proxy-${{ inputs.env_name }}-${{ github.run_number }}
+          path: ${{ steps.zap.outputs.dir }}/zap-proxy-*
+          if-no-files-found: ignore
+          retention-days: 7 # reports can contain evidence from authenticated responses
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cypress-screenshots-${{ inputs.env_name }}-${{ github.run_number }}
+          path: applications/Grants.AutoUI/cypress/screenshots
+          if-no-files-found: ignore
+
+  zap_baseline:
+    name: ZAP Baseline — ${{ inputs.env_name }}
+    if: inputs.zap_baseline
+    runs-on:
+      group: Larger Runners - OpenShift Static-IP
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write # ZAP opens/updates a findings issue
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: ${{ env.TARGET_URL }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          issue_title: "ZAP Baseline Scan - ${{ inputs.env_name }}"
+          artifact_name: zap-baseline-${{ inputs.env_name }}
+          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
+          cmd_options: "-j -m 3"
+          fail_action: false
