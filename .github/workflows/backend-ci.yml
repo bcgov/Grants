@@ -116,6 +116,7 @@ jobs:
 
       - name: Post PR comment
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: peter-evans/create-or-update-comment@v5
         with:
           issue-number: ${{ github.event.pull_request.number }}

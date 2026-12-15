@@ -10,7 +10,7 @@ Angular 22 SPA for BC Government grants applicants. Served by an Express.js cont
 - **Icons**: Font Awesome 6
 - **Testing**: Karma + Jasmine
 - **Server**: Express.js (`server.js`) — SPA serving, API proxy, rate limiting, health endpoints
-- **Container**: Docker multi-stage (Node 22-slim), OpenShift deployment
+- **Container**: Docker multi-stage (Node 24-slim), OpenShift deployment
 - **Analytics**: Matomo (`ngx-matomo-client`)
 
 **Rule**: Business logic belongs in `core/services`. UI logic belongs in `features`. Reusable UI belongs in `shared`. Never import `features` from `core` or `shared`.
