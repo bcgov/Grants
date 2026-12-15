@@ -43,3 +43,10 @@ jobs:
           # -m 3: cap the traditional spider at 3 minutes to keep load on prod light
           cmd_options: "-j -m 3"
           fail_action: false
+
+      - name: ZAP summary
+        if: ${{ !cancelled() }}
+        run: |
+          bash .github/scripts/zap-summary.sh report_json.json \
+            "ZAP Baseline Scan — Production" \
+            "Site: \`$TARGET_URL\` · unauthenticated spider"
