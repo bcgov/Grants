@@ -121,7 +121,7 @@ jobs:
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body: |
-            ## 🧪 Backend Unit Test Results (.NET)
+            ## Backend Unit Test Results (.NET)
             ${{ steps.extract.outputs.badge }}
             ### 📊 Summary
             | Result | Count |
