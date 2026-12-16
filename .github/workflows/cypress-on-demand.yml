@@ -46,6 +46,11 @@ on:
         required: false
         type: boolean
         default: true
+      zap_debug:
+        description: "TEMPORARY: list off-site requests and the page that led to each"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -295,3 +300,89 @@ jobs:
             "Site: \`$TARGET\` · Build: \`$BUILD_LABEL\` · unauthenticated spider"
         env:
           TARGET: ${{ steps.target.outputs.url }}
+
+  # TEMPORARY: revert after use. Crawls like the baseline scan (spider + AJAX
+  # spider), then lists every site ZAP touched with the Referer of each request,
+  # the pages whose responses mention nrs.gov.bc.ca, and a summary limited to
+  # the portal, its login (loginproxy), analytics (Matomo) and www2.gov.bc.ca.
+  zap_debug:
+    name: ZAP Debug — ${{ inputs.env_name }}
+    if: inputs.zap_debug
+    runs-on:
+      group: Larger Runners - OpenShift Static-IP
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Crawl and report
+        run: |
+          set -euo pipefail
+          TARGET=$(jq -r --arg k "$CONFIG_KEY" '.[$k] // empty | if type == "string" then fromjson else . end | .baseUrl // empty' <<< "$GRANTS_CYPRESS_CONFIG")
+          SITE=$(sed -E 's#^(https?://[^/]+).*#\1#' <<< "$TARGET")
+          echo "Target: $TARGET"
+
+          ZAP_DIR="$RUNNER_TEMP/zap"; mkdir -p "$ZAP_DIR" && chmod 777 "$ZAP_DIR"
+          docker run -d --name zap -p 8090:8090 -v "$ZAP_DIR:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap.sh -daemon -host 0.0.0.0 -port 8090 \
+            -config api.disablekey=true \
+            -config api.addrs.addr.name='.*' -config api.addrs.addr.regex=true
+          ZAP=http://localhost:8090
+          for i in $(seq 1 60); do curl -fs "$ZAP/JSON/core/view/version/" >/dev/null && break; sleep 5; done
+          api() { curl -fsS -G "$ZAP/JSON/$1" "${@:2}"; }
+
+          # Traditional spider (3 min cap), same as the baseline's -m 3.
+          ID=$(api spider/action/scan/ --data-urlencode "url=$TARGET" --data-urlencode "maxChildren=0" | jq -r .scan)
+          for i in $(seq 1 36); do
+            [ "$(api spider/view/status/ --data-urlencode "scanId=$ID" | jq -r .status)" = "100" ] && break; sleep 5
+          done
+          api spider/action/stop/ >/dev/null || true
+
+          # AJAX spider (real headless browser), same as the baseline's -j.
+          api ajaxSpider/action/setOptionBrowserId/ --data-urlencode "String=firefox-headless" >/dev/null
+          api ajaxSpider/action/setOptionMaxDuration/ --data-urlencode "Integer=3" >/dev/null
+          api ajaxSpider/action/scan/ --data-urlencode "url=$TARGET" >/dev/null
+          for i in $(seq 1 48); do
+            [ "$(api ajaxSpider/view/status/ | jq -r .status)" = "stopped" ] && break; sleep 5
+          done
+          for i in $(seq 1 60); do
+            [ "$(api pscan/view/recordsToScan/ | jq -r .recordsToScan)" = "0" ] && break; sleep 5
+          done
+
+          ALLOWED="^($(sed 's/[.]/\\./g' <<< "$SITE")|https://www2\.gov\.bc\.ca|https://[a-z0-9.-]*loginproxy\.gov\.bc\.ca|https://[a-z0-9-]*analytics-matomo\.apps\.silver\.devops\.gov\.bc\.ca)$"
+          {
+            echo "## ZAP Debug — ${ENV_NAME}"
+            echo "Target: \`$TARGET\`"
+            echo
+            echo "### Sites ZAP touched"
+            echo "| Site | Allowed | Request | Referer | Status |"
+            echo "|------|---------|---------|---------|--------|"
+            for S in $(api core/view/sites/ | jq -r '.sites[]'); do
+              OK="no"; [[ "$S" =~ $ALLOWED ]] && OK="yes"
+              api core/view/messages/ --data-urlencode "baseurl=$S" --data-urlencode "start=0" --data-urlencode "count=10" \
+                | jq -r --arg s "$S" --arg ok "$OK" '.messages[] |
+                    (.requestHeader | split("\r\n")) as $h |
+                    "| \($s) | \($ok) | `\($h[0] | split(" ")[0:2] | join(" "))` | `\(($h[] | select(test("^referer:"; "i")) | sub("^[Rr]eferer: *"; "")) // "none")` | \(.responseHeader | split(" ")[1]) |"'
+            done
+            echo
+            echo "### Responses that mention nrs.gov.bc.ca"
+            api search/view/urlsByResponseRegex/ --data-urlencode 'regex=nrs\.gov\.bc\.ca' \
+              | jq -r '.urlsByResponseRegex[] | "- `\(.method) \(.url)` (status \(.statusCode // .code // "?"))"' || echo "- search failed"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Preview: report limited to the allowed sites.
+          SITES=$(api core/view/sites/ | jq -r '.sites[]' | while read -r S; do [[ "$S" =~ $ALLOWED ]] && echo "$S"; done | paste -sd'|')
+          echo "Allowed sites in report: $SITES"
+          api reports/action/generate/ \
+            --data-urlencode "title=ZAP Debug - ${ENV_NAME}" \
+            --data-urlencode "template=traditional-json" \
+            --data-urlencode "sites=$SITES" \
+            --data-urlencode "reportDir=/zap/wrk" \
+            --data-urlencode "reportFileName=zap-debug.json" >/dev/null
+          bash .github/scripts/zap-summary.sh "$ZAP_DIR/zap-debug.json" \
+            "ZAP Debug — allowed sites only — ${ENV_NAME}" \
+            "Sites: \`${SITES//|/\` \`}\`"
+          docker stop zap >/dev/null || true
+        env:
+          GRANTS_CYPRESS_CONFIG: ${{ secrets.GRANTS_CYPRESS_CONFIG }}
