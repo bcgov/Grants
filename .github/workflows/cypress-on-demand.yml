@@ -166,34 +166,7 @@ jobs:
       # Runs even when tests fail so failures are reported.
       - name: Cypress summary
         if: ${{ !cancelled() }}
-        run: |
-          LOG=$(sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$RUNNER_TEMP/cypress.log" 2>/dev/null || true)
-          # Final results row: "✔ All specs passed! 00:24 114 74 - 40 -" or "✖ 2 of 8 failed (25%) ..."
-          ROW=$(grep -E 'All specs passed!|[0-9]+ of [0-9]+ failed \(' <<< "$LOG" | tail -1 || true)
-          read -r TESTS PASSED FAILED _PENDING SKIPPED <<< "$(awk '{print $(NF-4), $(NF-3), $(NF-2), $(NF-1), $NF}' <<< "$ROW")"
-          num() { [[ "$1" =~ ^[0-9]+$ ]] && echo "$1" || echo 0; }
-          TESTS=$(num "${TESTS:-}"); PASSED=$(num "${PASSED:-}"); FAILED=$(num "${FAILED:-}")
-          SKIPPED=$(num "${SKIPPED:-}")
-          SPECS=$(grep -oE '\([0-9]+ of [0-9]+\)' <<< "$LOG" | tail -1 | grep -oE '[0-9]+\)' | tr -d ')' || true)
-          if [[ "$FAILED" -gt 0 || "$TESTS" -eq 0 || "$OUTCOME" != "success" ]]; then
-            BADGE="![Tests](https://img.shields.io/badge/Tests-Failing-red)"
-          else
-            BADGE="![Tests](https://img.shields.io/badge/Tests-Passing-brightgreen)"
-          fi
-          VIA=""; [ "$ZAP_READY" = "true" ] && VIA=" · ZAP Proxy"
-          {
-            echo "## Cypress E2E Results — ${ENV_NAME}"
-            echo "$BADGE"
-            echo
-            echo "Build: \`${BUILD_LABEL}\` · Specs: \`${SPECS:-0}\` · Spec filter: \`${SPEC:-all}\`${VIA}"
-            echo "### 📊 Summary"
-            echo "| Result | Count |"
-            echo "|--------|-------|"
-            echo "| ✅ Passed  | \`$PASSED\` |"
-            echo "| ❌ Failed  | \`$FAILED\` |"
-            echo "| ⚠️ Skipped | \`$SKIPPED\` |"
-            echo
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/cypress-summary.sh" "$RUNNER_TEMP/cypress.log"
         env:
           OUTCOME: ${{ steps.cypress.outcome }}
           SPEC: ${{ inputs.spec }}
