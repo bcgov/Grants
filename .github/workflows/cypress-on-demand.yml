@@ -46,11 +46,6 @@ on:
         required: false
         type: boolean
         default: true
-      zap_debug:
-        description: "TEMPORARY: list off-site requests and the page that led to each"
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -288,8 +283,9 @@ jobs:
           target: ${{ steps.target.outputs.url }}
           allow_issue_writing: false
           artifact_name: zap-baseline-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
-          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
-          cmd_options: "-j -m 3"
+          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min;
+          # the hook limits recording and reports to the target application.
+          cmd_options: "-j -m 3 --hook=/zap/wrk/.github/zap/baseline-hook.py"
           fail_action: false
 
       - name: ZAP summary
@@ -300,78 +296,3 @@ jobs:
             "Site: \`$TARGET\` · Build: \`$BUILD_LABEL\` · unauthenticated spider"
         env:
           TARGET: ${{ steps.target.outputs.url }}
-
-  # TEMPORARY: revert after use. Runs the real ZAP baseline script with a hook
-  # that, before ZAP shuts down, lists every site touched with the Referer of
-  # each request, the responses that mention nrs.gov.bc.ca, and writes a report
-  # limited to the portal, loginproxy, Matomo and www2.gov.bc.ca.
-  zap_debug:
-    name: ZAP Debug — ${{ inputs.env_name }}
-    if: inputs.zap_debug
-    runs-on:
-      group: Larger Runners - OpenShift Static-IP
-    timeout-minutes: 30
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Baseline with debug hook
-        run: |
-          set -euo pipefail
-          TARGET=$(jq -r --arg k "$CONFIG_KEY" '.[$k] // empty | if type == "string" then fromjson else . end | .baseUrl // empty' <<< "$GRANTS_CYPRESS_CONFIG")
-          SITE=$(sed -E 's#^(https?://[^/]+).*#\1#' <<< "$TARGET")
-          echo "Target: $TARGET"
-          ZAP_DIR="$RUNNER_TEMP/zap"; mkdir -p "$ZAP_DIR" && chmod 777 "$ZAP_DIR"
-
-          cat > "$ZAP_DIR/hook.py" <<'PY'
-          import os, re
-
-          def zap_pre_shutdown(zap):
-              site = os.environ["SITE"]
-              allowed = re.compile(r"^(" + re.escape(site) + r"|https://www2\.gov\.bc\.ca"
-                                   r"|https://[a-z0-9.-]*loginproxy\.gov\.bc\.ca"
-                                   r"|https://[a-z0-9-]*analytics-matomo\.apps\.silver\.devops\.gov\.bc\.ca)$")
-              out = ["### Sites ZAP touched", "", "| Site | Allowed | Request | Referer | Status |",
-                     "|------|---------|---------|---------|--------|"]
-              keep = []
-              for s in zap.core.sites:
-                  ok = bool(allowed.match(s))
-                  if ok:
-                      keep.append(s)
-                  for m in zap.core.messages(baseurl=s, start=0, count=10):
-                      lines = m["requestHeader"].split("\r\n")
-                      req = " ".join(lines[0].split(" ")[:2])
-                      ref = next((l.split(":", 1)[1].strip() for l in lines if l.lower().startswith("referer:")), "none")
-                      status = m["responseHeader"].split(" ")[1] if m["responseHeader"] else "?"
-                      out.append(f"| {s} | {'yes' if ok else 'no'} | `{req}` | `{ref}` | {status} |")
-              out += ["", "### Responses that mention nrs.gov.bc.ca", ""]
-              try:
-                  hits = zap.search.urls_by_response_regex(regex=r"nrs\.gov\.bc\.ca")
-                  out += [f"- `{h.get('method', '')} {h.get('url', '')}`" for h in hits] or ["- none"]
-              except Exception as e:
-                  out.append(f"- search failed: {e}")
-              with open("/zap/wrk/debug.md", "w") as f:
-                  f.write("\n".join(out) + "\n")
-              zap.reports.generate(title="ZAP Debug", template="traditional-json",
-                                   sites="|".join(keep), reportdir="/zap/wrk",
-                                   reportfilename="zap-debug.json")
-          PY
-
-          # Same options as the baseline job; -I so warnings don't fail the step.
-          docker run --rm -e SITE="$SITE" -v "$ZAP_DIR:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t "$TARGET" -j -m 3 -I --hook=/zap/wrk/hook.py || true
-
-          echo "================ DEBUG ================"
-          cat "$ZAP_DIR/debug.md" || echo "debug.md not written"
-          {
-            echo "## ZAP Debug — ${ENV_NAME}"
-            echo "Target: \`$TARGET\`"
-            echo
-            cat "$ZAP_DIR/debug.md" 2>/dev/null || echo "debug.md not written"
-            echo
-          } >> "$GITHUB_STEP_SUMMARY"
-          bash .github/scripts/zap-summary.sh "$ZAP_DIR/zap-debug.json" \
-            "ZAP Debug — allowed sites only — ${ENV_NAME}" \
-            "Portal, loginproxy, Matomo and www2.gov.bc.ca only"
-        env:
-          GRANTS_CYPRESS_CONFIG: ${{ secrets.GRANTS_CYPRESS_CONFIG }}

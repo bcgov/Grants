@@ -242,8 +242,9 @@ jobs:
           target: ${{ steps.target.outputs.url }}
           allow_issue_writing: false
           artifact_name: zap-baseline-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
-          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
-          cmd_options: "-j -m 3"
+          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min;
+          # the hook limits recording and reports to the target application.
+          cmd_options: "-j -m 3 --hook=/zap/wrk/.github/zap/baseline-hook.py"
           fail_action: false
 
       - name: ZAP summary

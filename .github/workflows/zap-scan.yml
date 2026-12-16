@@ -1,7 +1,9 @@
 name: ZAP Security Scan
 
-# OWASP ZAP baseline scan of DEV, TEST and UAT, run manually.
-# The matrix scans the environments one after another.
+# OWASP ZAP baseline scans, run manually:
+#   grants     — the Grants portal in DEV, TEST and UAT
+#   analytics  — Matomo and Uptime Kuma in dev, test and prod
+# Each matrix scans its sites one after another.
 #
 # PASSIVE ONLY: the baseline scan spiders the site unauthenticated and inspects
 # responses (headers, cookies, CSP, info leaks); it sends no attack payloads.
@@ -19,8 +21,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  baseline:
-    name: ZAP Baseline Scan — ${{ matrix.env }}
+  grants:
+    name: ZAP Baseline Scan — grants-${{ matrix.env }}
     strategy:
       fail-fast: false # one environment failing doesn't stop the others
       max-parallel: 1 # dev, then test, then uat
@@ -73,16 +75,59 @@ jobs:
           target: ${{ steps.target.outputs.url }}
           allow_issue_writing: false
           artifact_name: zap-baseline-${{ matrix.env }}-${{ env.BUILD_SUFFIX }}
-          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
-          cmd_options: "-j -m 3"
+          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min;
+          # the hook limits recording and reports to the target application.
+          cmd_options: "-j -m 3 --hook=/zap/wrk/.github/zap/baseline-hook.py"
           fail_action: false
 
       - name: ZAP summary
         if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/zap-summary.sh report_json.json \
-            "ZAP Baseline Scan — ${ENV_NAME}" \
+            "ZAP Baseline Scan — grants-${ENV_NAME}" \
             "Site: \`$TARGET\` · Build: \`$BUILD_LABEL\` · unauthenticated spider"
         env:
           ENV_NAME: ${{ matrix.env }}
           TARGET: ${{ steps.target.outputs.url }}
+
+  analytics:
+    name: ZAP Baseline Scan — ${{ matrix.name }}
+    strategy:
+      fail-fast: false # one site failing doesn't stop the others
+      max-parallel: 1
+      matrix:
+        include:
+          # name: used in the summary and artifact; url: site scanned
+          - { name: matomo-dev, url: "https://dev-analytics-matomo.apps.silver.devops.gov.bc.ca/" }
+          - { name: matomo-test, url: "https://test-analytics-matomo.apps.silver.devops.gov.bc.ca/" }
+          - { name: matomo-prod, url: "https://prod-analytics-matomo.apps.silver.devops.gov.bc.ca/" }
+          - { name: uptime-kuma-dev, url: "https://dev-analytics-uptime.apps.silver.devops.gov.bc.ca/" }
+          - { name: uptime-kuma-test, url: "https://test-analytics-uptime.apps.silver.devops.gov.bc.ca/" }
+          - { name: uptime-kuma-prod, url: "https://prod-analytics-uptime.apps.silver.devops.gov.bc.ca/" }
+    runs-on:
+      group: Larger Runners - OpenShift Static-IP
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: ${{ matrix.url }}
+          allow_issue_writing: false
+          artifact_name: zap-baseline-${{ matrix.name }}
+          # -j: AJAX spider; -m 3: cap the traditional spider at 3 min;
+          # the hook limits recording and reports to the target site.
+          cmd_options: "-j -m 3 --hook=/zap/wrk/.github/zap/baseline-hook.py"
+          fail_action: false
+
+      - name: ZAP summary
+        if: ${{ !cancelled() }}
+        run: |
+          bash .github/scripts/zap-summary.sh report_json.json \
+            "ZAP Baseline Scan — ${NAME}" \
+            "Site: \`$TARGET\` · unauthenticated spider"
+        env:
+          NAME: ${{ matrix.name }}
+          TARGET: ${{ matrix.url }}
