@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Appends a ZAP results summary to the GitHub job summary, in the same style as
-# the frontend/backend unit-test summaries (badge + count table).
+# Appends a ZAP results summary (badge + count table) to the GitHub job summary.
 #
 # Usage: zap-summary.sh <zap-traditional-report.json> <title> [extra markdown line]
 #
@@ -54,7 +53,7 @@ fi
     echo "| Risk (confidence) | Alert | Instances |"
     echo "|------|-------|-----------|"
     jq -r '[.site[]?.alerts[]?] | sort_by(-(.riskcode | tonumber), .name) | .[]
-           | "| \(.riskdesc) | \(.name) [\(.pluginid)] | \(.count) |"' "$JSON"
+           | "| \(.riskdesc) | [\(.name)](https://www.zaproxy.org/docs/alerts/\(.pluginid)/) [\(.pluginid)] | \(.count) |"' "$JSON"
     echo
     echo "</details>"
   fi

@@ -1,35 +1,41 @@
 name: ZAP Security Scan
 
-# Nightly OWASP ZAP baseline scan of UAT (same approach as bcgov/mds).
-#
-# NON-PRODUCTION ONLY: UAT is the highest environment ZAP scans. Do not point
-# this at production.
+# OWASP ZAP baseline scan of DEV, TEST and UAT, run manually.
+# The matrix scans the environments one after another.
 #
 # PASSIVE ONLY: the baseline scan spiders the site unauthenticated and inspects
 # responses (headers, cookies, CSP, info leaks); it sends no attack payloads.
 #
-# Findings are uploaded as an HTML/JSON/Markdown report artifact (Issues are disabled on this repo).
+# Findings are uploaded as an HTML/JSON/Markdown report artifact.
 
 on:
-  schedule:
-    - cron: "0 8 * * *" # 08:00 UTC (midnight PST), off-peak
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: zap-scan-uat
+  group: zap-scan
   cancel-in-progress: false
 
 jobs:
-  frontend_baseline:
-    name: UAT - ZAP Baseline Scan
-    # UAT is IP-allowlisted; this file must be on the OpenShift Larger Runner request.
+  baseline:
+    name: ZAP Baseline Scan — ${{ matrix.env }}
+    strategy:
+      fail-fast: false # one environment failing doesn't stop the others
+      max-parallel: 1 # dev, then test, then uat
+      matrix:
+        include:
+          # env:     name used in the summary and artifact
+          # gh_env:  GitHub environment holding GRANTS_BUILD_VERSION (UAT runs main builds)
+          # key:     entry in GRANTS_CYPRESS_CONFIG whose baseUrl is scanned
+          - { env: dev, gh_env: dev, key: CYPRESS_CONFIG_DEV }
+          - { env: test, gh_env: test, key: CYPRESS_CONFIG_TEST }
+          - { env: uat, gh_env: main, key: CYPRESS_CONFIG_UAT }
     runs-on:
       group: Larger Runners - OpenShift Static-IP
     timeout-minutes: 30
-    environment: main # read GRANTS_BUILD_VERSION (UAT is deployed from main builds)
+    environment: ${{ matrix.gh_env }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -46,26 +52,27 @@ jobs:
           GRANTS_BUILD_VERSION: ${{ vars.GRANTS_BUILD_VERSION }}
 
       - name: Resolve target URL
-        # Same UAT baseUrl the Cypress suite uses.
+        # This environment's baseUrl from GRANTS_CYPRESS_CONFIG.
         id: target
         run: |
           set -euo pipefail
-          URL=$(jq -r '.CYPRESS_CONFIG_UAT // empty | if type == "string" then fromjson else . end | .baseUrl // empty' <<< "$GRANTS_CYPRESS_CONFIG")
+          URL=$(jq -r --arg k "$CONFIG_KEY" '.[$k] // empty | if type == "string" then fromjson else . end | .baseUrl // empty' <<< "$GRANTS_CYPRESS_CONFIG")
           if [ -z "$URL" ]; then
-            echo "::error::No baseUrl for CYPRESS_CONFIG_UAT in GRANTS_CYPRESS_CONFIG" >&2
+            echo "::error::No baseUrl for $CONFIG_KEY in GRANTS_CYPRESS_CONFIG" >&2
             exit 1
           fi
           echo "Scanning $URL"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
         env:
+          CONFIG_KEY: ${{ matrix.key }}
           GRANTS_CYPRESS_CONFIG: ${{ secrets.GRANTS_CYPRESS_CONFIG }}
 
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ steps.target.outputs.url }}
-          allow_issue_writing: false # Issues are disabled on this repo; results go to the artifact
-          artifact_name: zap-baseline-uat-${{ env.BUILD_SUFFIX }}
+          allow_issue_writing: false
+          artifact_name: zap-baseline-${{ matrix.env }}-${{ env.BUILD_SUFFIX }}
           # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
           cmd_options: "-j -m 3"
           fail_action: false
@@ -74,7 +81,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/zap-summary.sh report_json.json \
-            "ZAP Baseline Scan — UAT" \
+            "ZAP Baseline Scan — ${ENV_NAME}" \
             "Site: \`$TARGET\` · Build: \`$BUILD_LABEL\` · unauthenticated spider"
         env:
+          ENV_NAME: ${{ matrix.env }}
           TARGET: ${{ steps.target.outputs.url }}

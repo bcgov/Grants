@@ -5,11 +5,8 @@ name: Cypress E2E + ZAP — On Demand
 #
 # Your branch's specs run against the chosen live environment. Credentials come
 # from the matching CYPRESS_CONFIG_<ENV> key of the GRANTS_CYPRESS_CONFIG repo
-# secret (same as cypress-e2e-runner.yml). Jobs run on the OpenShift Static-IP
-# larger runner, so every environment is reachable.
-#
-# NON-PRODUCTION ONLY: environments stop at UAT. Production Cypress runs use
-# cypress-prod.yml, which has no ZAP.
+# secret. Jobs run on the OpenShift Static-IP larger runner, so every
+# environment is reachable.
 #
 # ZAP modes (both PASSIVE: ZAP never sends attack payloads):
 #   zap_proxy    — Cypress (and its browser) are routed through ZAP while the
@@ -32,6 +29,7 @@ on:
           - dev2
           - test
           - uat
+          - prod
         default: dev
       spec:
         description: "Optional spec glob, e.g. cypress/e2e/loginByBCSCFlow.cy.ts (blank = all)"
@@ -53,7 +51,7 @@ permissions:
   contents: read
 
 env:
-  CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT"}')[inputs.env_name] }}
+  CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT","prod":"CYPRESS_CONFIG_PROD"}')[inputs.env_name] }}
   ENV_NAME: ${{ inputs.env_name }}
 
 jobs:
@@ -165,7 +163,6 @@ jobs:
           ZAP_READY: ${{ steps.zap.outputs.ready }}
           ZAP_DIR: ${{ steps.zap.outputs.dir }}
 
-      # Same style as the frontend/backend unit-test summaries.
       # Runs even when tests fail so failures are reported.
       - name: Cypress summary
         if: ${{ !cancelled() }}
@@ -282,7 +279,7 @@ jobs:
           GRANTS_BUILD_VERSION: ${{ vars.GRANTS_BUILD_VERSION }}
 
       - name: Resolve target URL
-        # Same baseUrl Cypress uses for this env, so both scans hit the same deployment.
+        # This env's baseUrl from GRANTS_CYPRESS_CONFIG.
         id: target
         run: |
           set -euo pipefail
@@ -300,7 +297,7 @@ jobs:
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ steps.target.outputs.url }}
-          allow_issue_writing: false # Issues are disabled on this repo; results go to the artifact
+          allow_issue_writing: false
           artifact_name: zap-baseline-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
           # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
           cmd_options: "-j -m 3"
