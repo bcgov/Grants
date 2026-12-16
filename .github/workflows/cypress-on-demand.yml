@@ -278,20 +278,23 @@ jobs:
           GRANTS_CYPRESS_CONFIG: ${{ secrets.GRANTS_CYPRESS_CONFIG }}
 
       - name: ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.15.0
+        # Reports cover the target site only; see .github/zap/zap-baseline.sh.
+        run: bash .github/zap/zap-baseline.sh "$TARGET" "$RUNNER_TEMP/zap-baseline"
+        env:
+          TARGET: ${{ steps.target.outputs.url }}
+
+      - name: Upload ZAP report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
         with:
-          target: ${{ steps.target.outputs.url }}
-          allow_issue_writing: false
-          artifact_name: zap-baseline-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
-          # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min;
-          # the hook limits recording and reports to the target application.
-          cmd_options: "-j -m 3 --hook=/zap/wrk/.github/zap/baseline-hook.py"
-          fail_action: false
+          name: zap-baseline-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
+          path: ${{ runner.temp }}/zap-baseline/
+          if-no-files-found: ignore
 
       - name: ZAP summary
         if: ${{ !cancelled() }}
         run: |
-          bash .github/scripts/zap-summary.sh report_json.json \
+          bash .github/scripts/zap-summary.sh "$RUNNER_TEMP/zap-baseline/report_json.json" \
             "ZAP Baseline Scan — ${ENV_NAME}" \
             "Site: \`$TARGET\` · Build: \`$BUILD_LABEL\` · unauthenticated spider"
         env:
