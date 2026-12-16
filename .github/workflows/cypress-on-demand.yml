@@ -8,12 +8,17 @@ name: Cypress E2E + ZAP — On Demand
 # secret (same as cypress-e2e-runner.yml). Jobs run on the OpenShift Static-IP
 # larger runner, so every environment is reachable.
 #
-# ZAP modes (both PASSIVE: ZAP never sends attack payloads, so prod is safe):
+# NON-PRODUCTION ONLY: environments stop at UAT. Production Cypress runs use
+# cypress-prod.yml, which has no ZAP.
+#
+# ZAP modes (both PASSIVE: ZAP never sends attack payloads):
 #   zap_proxy    — Cypress (and its browser) are routed through ZAP while the
 #                  suite runs, so ZAP inspects the authenticated pages reached
-#                  after the real BCeID/BCSC login.
+#                  after the real BCeID/BCSC login. The uploaded report is
+#                  sanitized (no evidence, parameters or query strings) because
+#                  raw findings can contain session tokens from those pages.
 #   zap_baseline — ZAP spiders the site unauthenticated (login page, static
-#                  assets, site-wide headers/cookies) and uploads an HTML report.
+#                  assets, site-wide headers/cookies) and uploads its report.
 
 on:
   workflow_dispatch:
@@ -27,7 +32,6 @@ on:
           - dev2
           - test
           - uat
-          - prod
         default: dev
       spec:
         description: "Optional spec glob, e.g. cypress/e2e/loginByBCSCFlow.cy.ts (blank = all)"
@@ -49,7 +53,7 @@ permissions:
   contents: read
 
 env:
-  CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT","prod":"CYPRESS_CONFIG_PROD"}')[inputs.env_name] }}
+  CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT"}')[inputs.env_name] }}
   ENV_NAME: ${{ inputs.env_name }}
 
 jobs:
@@ -58,7 +62,7 @@ jobs:
     runs-on:
       group: Larger Runners - OpenShift Static-IP
     timeout-minutes: 60
-    environment: ${{ inputs.env_name == 'prod' && 'main' || inputs.env_name }} # read GRANTS_BUILD_VERSION (prod = main)
+    environment: ${{ inputs.env_name == 'uat' && 'main' || inputs.env_name }} # read GRANTS_BUILD_VERSION (UAT is deployed from main builds)
     defaults:
       run:
         working-directory: applications/Grants.AutoUI
@@ -214,17 +218,23 @@ jobs:
             echo "Passive scan: $LEFT records left"; sleep 5
           done
           # Report only on the portal, not the Keycloak/BCeID/BCSC hosts Cypress passed through.
-          for ext in html json; do
-            curl -fsS -G "$ZAP/JSON/reports/action/generate/" \
-              --data-urlencode "title=ZAP Passive Scan (Cypress) - Grants ${ENV_NAME}" \
-              --data-urlencode "template=traditional-$ext" \
-              --data-urlencode "sites=$SITE" \
-              --data-urlencode "reportDir=/zap/wrk" \
-              --data-urlencode "reportFileName=zap-proxy-${ENV_NAME}.$ext" >/dev/null
-          done
+          # The raw report stays on the runner; only a sanitized copy is uploaded.
+          curl -fsS -G "$ZAP/JSON/reports/action/generate/" \
+            --data-urlencode "title=ZAP Passive Scan (Cypress) - Grants ${ENV_NAME}" \
+            --data-urlencode "template=traditional-json" \
+            --data-urlencode "sites=$SITE" \
+            --data-urlencode "reportDir=/zap/wrk" \
+            --data-urlencode "reportFileName=raw-zap-proxy.json" >/dev/null
+          # Authenticated traffic: drop evidence/parameters/attack/otherinfo and query
+          # strings, which can hold session tokens, auth codes or applicant data.
+          mkdir -p "$ZAP_DIR/upload"
+          jq '.site[]?.alerts[]? |= (del(.otherinfo)
+                | .instances |= map({method, uri: (.uri | sub("[?#].*$"; ""))} ) | .instances |= unique)' \
+            "$ZAP_DIR/raw-zap-proxy.json" > "$ZAP_DIR/upload/zap-proxy-${ENV_NAME}.json"
+          rm -f "$ZAP_DIR/raw-zap-proxy.json"
           URLS=$(curl -fsS -G "$ZAP/JSON/core/view/urls/" --data-urlencode "baseurl=$SITE" | jq '.urls | length')
           bash "$GITHUB_WORKSPACE/.github/scripts/zap-summary.sh" \
-            "$ZAP_DIR/zap-proxy-${ENV_NAME}.json" \
+            "$ZAP_DIR/upload/zap-proxy-${ENV_NAME}.json" \
             "ZAP Passive Scan via Cypress — ${ENV_NAME}" \
             "Site: \`$SITE\` · Build: \`$BUILD_LABEL\` · URLs seen: \`$URLS\` · authenticated (Cypress login)"
           docker stop zap >/dev/null || true
@@ -236,9 +246,9 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: zap-proxy-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
-          path: ${{ steps.zap.outputs.dir }}/zap-proxy-*
+          path: ${{ steps.zap.outputs.dir }}/upload/ # sanitized JSON only
           if-no-files-found: ignore
-          retention-days: 7 # reports can contain evidence from authenticated responses
+          retention-days: 7
 
       - name: Upload screenshots on failure
         if: failure()
@@ -254,7 +264,7 @@ jobs:
     runs-on:
       group: Larger Runners - OpenShift Static-IP
     timeout-minutes: 30
-    environment: ${{ inputs.env_name == 'prod' && 'main' || inputs.env_name }} # read GRANTS_BUILD_VERSION (prod = main)
+    environment: ${{ inputs.env_name == 'uat' && 'main' || inputs.env_name }} # read GRANTS_BUILD_VERSION (UAT is deployed from main builds)
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
