@@ -14,7 +14,11 @@ cp "$(dirname "$0")/baseline-hook.py" "$OUT/"
 
 # -j: AJAX spider for single-page apps; -m 3: cap the traditional spider at 3 min;
 # -I: warnings don't set a failing exit code. Findings never fail the job.
-docker run --rm -e SITE="$SITE" -v "$OUT:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+docker run --rm -e SITE="$SITE" -e PYTHONDONTWRITEBYTECODE=1 -v "$OUT:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t "$TARGET" -j -m 3 -I --hook=/zap/wrk/baseline-hook.py || true
 
-rm -f "$OUT/baseline-hook.py"
+rm -rf "$OUT/baseline-hook.py" "$OUT/__pycache__" 2>/dev/null || true
+# The JSON template has no Insights section switch; drop it here to match.
+if [ -s "$OUT/report_json.json" ]; then
+  jq "del(.insights)" "$OUT/report_json.json" > "$OUT/report.tmp" && mv "$OUT/report.tmp" "$OUT/report_json.json"
+fi
