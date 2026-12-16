@@ -11,9 +11,9 @@ name: Cypress E2E + ZAP — On Demand
 # ZAP modes (both PASSIVE: ZAP never sends attack payloads):
 #   zap_proxy    — Cypress (and its browser) are routed through ZAP while the
 #                  suite runs, so ZAP inspects the authenticated pages reached
-#                  after the real BCeID/BCSC login. The uploaded report is
-#                  sanitized (no evidence, parameters or query strings) because
-#                  raw findings can contain session tokens from those pages.
+#                  after the real BCeID/BCSC login. Only the summary is kept;
+#                  the report never leaves the runner, because raw findings
+#                  can contain session tokens from those pages.
 #   zap_baseline — ZAP spiders the site unauthenticated (login page, static
 #                  assets, site-wide headers/cookies) and uploads its report.
 
@@ -70,7 +70,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Set build label
-        # Artifact names: <name>-<env>-<version>-<sha>, e.g. zap-proxy-dev-0.78.0-5e39e55.
+        # Artifact names: <name>-<env>-<version>-<sha>, e.g. cypress-screenshots-dev-0.78.0-5e39e55.
         # Version is GRANTS_BUILD_VERSION, set per GitHub environment by the docker-build
         # workflows (omitted where an environment has none, e.g. dev2); sha is the short
         # commit ID this workflow run checked out.
@@ -215,37 +215,21 @@ jobs:
             echo "Passive scan: $LEFT records left"; sleep 5
           done
           # Report only on the portal, not the Keycloak/BCeID/BCSC hosts Cypress passed through.
-          # The raw report stays on the runner; only a sanitized copy is uploaded.
+          # The report only feeds the summary below; it never leaves the runner.
           curl -fsS -G "$ZAP/JSON/reports/action/generate/" \
             --data-urlencode "title=ZAP Passive Scan (Cypress) - Grants ${ENV_NAME}" \
             --data-urlencode "template=traditional-json" \
             --data-urlencode "sites=$SITE" \
             --data-urlencode "reportDir=/zap/wrk" \
-            --data-urlencode "reportFileName=raw-zap-proxy.json" >/dev/null
-          # Authenticated traffic: drop evidence/parameters/attack/otherinfo and query
-          # strings, which can hold session tokens, auth codes or applicant data.
-          mkdir -p "$ZAP_DIR/upload"
-          jq '.site[]?.alerts[]? |= (del(.otherinfo)
-                | .instances |= map({method, uri: (.uri | sub("[?#].*$"; ""))} ) | .instances |= unique)' \
-            "$ZAP_DIR/raw-zap-proxy.json" > "$ZAP_DIR/upload/zap-proxy-${ENV_NAME}.json"
-          rm -f "$ZAP_DIR/raw-zap-proxy.json"
+            --data-urlencode "reportFileName=zap-proxy.json" >/dev/null
           URLS=$(curl -fsS -G "$ZAP/JSON/core/view/urls/" --data-urlencode "baseurl=$SITE" | jq '.urls | length')
           bash "$GITHUB_WORKSPACE/.github/scripts/zap-summary.sh" \
-            "$ZAP_DIR/upload/zap-proxy-${ENV_NAME}.json" \
+            "$ZAP_DIR/zap-proxy.json" \
             "ZAP Passive Scan via Cypress — ${ENV_NAME}" \
             "Site: \`$SITE\` · Build: \`$BUILD_LABEL\` · URLs seen: \`$URLS\` · authenticated (Cypress login)"
           docker stop zap >/dev/null || true
         env:
           ZAP_DIR: ${{ steps.zap.outputs.dir }}
-
-      - name: Upload ZAP report
-        if: always() && steps.zap.outputs.ready == 'true'
-        uses: actions/upload-artifact@v6
-        with:
-          name: zap-proxy-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
-          path: ${{ steps.zap.outputs.dir }}/upload/ # sanitized JSON only
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Upload screenshots on failure
         if: failure()
@@ -267,7 +251,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Set build label
-        # Artifact names: <name>-<env>-<version>-<sha>, e.g. zap-proxy-dev-0.78.0-5e39e55.
+        # Artifact names: <name>-<env>-<version>-<sha>, e.g. zap-baseline-dev-0.78.0-5e39e55.
         # Version is GRANTS_BUILD_VERSION, set per GitHub environment by the docker-build
         # workflows (omitted where an environment has none, e.g. dev2); sha is the short
         # commit ID this workflow run checked out.

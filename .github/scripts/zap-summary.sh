@@ -3,8 +3,8 @@
 #
 # Usage: zap-summary.sh <zap-traditional-report.json> <title> [extra markdown line]
 #
-# Only alert names, risk levels and instance counts are written; evidence stays in
-# the uploaded report artifact (it can contain data from authenticated responses).
+# Only alert names, risk levels and instance counts are written, never evidence
+# (it can contain data from authenticated responses).
 set -euo pipefail
 
 JSON=${1:?report json path required}
@@ -58,6 +58,6 @@ fi
     echo "</details>"
   fi
   echo
-  echo "_Full HTML/JSON report attached to this run as an artifact. Passive scan only._"
+  echo "_Passive scan only._"
   echo
 } >> "$OUT"
