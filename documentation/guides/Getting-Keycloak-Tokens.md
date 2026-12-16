@@ -254,7 +254,7 @@ Create `token-helper.html`:
 6. Click "Get JWT Token"
 7. Copy the JWT token for API testing
 
-## 🧪 **Testing Your API with the Token**
+## **Testing Your API with the Token**
 
 Once you have your JWT token, test it with your API:
 
