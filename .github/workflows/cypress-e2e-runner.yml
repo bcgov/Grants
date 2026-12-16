@@ -137,9 +137,12 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Run Cypress tests
+        id: cypress
+        # Output is kept so the summary step can read the final results table.
         # BASE_URL is appended when provided, overriding the URL in the env config file.
         # cypress.config.ts gives runtimeEnv priority over file config, so --env baseUrl=X wins.
         run: |
+          set -o pipefail
           EXTRA_ENV="ENV=${ENV_NAME}"
           if [ -n "$BASE_URL" ]; then
             EXTRA_ENV="$EXTRA_ENV,baseUrl=$BASE_URL"
@@ -151,10 +154,17 @@ jobs:
             export NODE_EXTRA_CA_CERTS="$ZAP_DIR/zap-root-ca.pem"
             echo "Routing Cypress through ZAP"
           fi
-          npm run cy:run -- --env "$EXTRA_ENV"
+          npm run cy:run -- --env "$EXTRA_ENV" 2>&1 | tee "$RUNNER_TEMP/cypress.log"
         env:
           ZAP_READY: ${{ steps.zap.outputs.ready }}
           ZAP_DIR: ${{ steps.zap.outputs.dir }}
+
+      - name: Cypress summary
+        if: ${{ !cancelled() }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/cypress-summary.sh" "$RUNNER_TEMP/cypress.log"
+        env:
+          OUTCOME: ${{ steps.cypress.outcome }}
+          ZAP_READY: ${{ steps.zap.outputs.ready }}
 
       - name: Generate ZAP report
         if: always() && steps.zap.outputs.ready == 'true'
