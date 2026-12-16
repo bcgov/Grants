@@ -33,12 +33,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Set short SHA
+        # Used in artifact names: <name>-<env>-<run number>-<short sha>
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ env.TARGET_URL }}
           allow_issue_writing: false # Issues are disabled on this repo; results go to the artifact
-          artifact_name: zap-baseline-prod
+          artifact_name: zap-baseline-prod-${{ github.run_number }}-${{ env.SHORT_SHA }}
           # -j: also run the AJAX spider so the Angular SPA routes are discovered
           # -m 3: cap the traditional spider at 3 minutes to keep load on prod light
           cmd_options: "-j -m 3"

@@ -66,6 +66,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Set short SHA
+        # Used in artifact names: <name>-<env>-<run number>-<short sha>
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
@@ -222,7 +226,7 @@ jobs:
         if: always() && steps.zap.outputs.ready == 'true'
         uses: actions/upload-artifact@v6
         with:
-          name: zap-proxy-${{ inputs.env_name }}-${{ github.run_number }}
+          name: zap-proxy-${{ inputs.env_name }}-${{ github.run_number }}-${{ env.SHORT_SHA }}
           path: ${{ steps.zap.outputs.dir }}/zap-proxy-*
           if-no-files-found: ignore
           retention-days: 7 # reports can contain evidence from authenticated responses
@@ -231,7 +235,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: cypress-screenshots-${{ inputs.env_name }}-${{ github.run_number }}
+          name: cypress-screenshots-${{ inputs.env_name }}-${{ github.run_number }}-${{ env.SHORT_SHA }}
           path: applications/Grants.AutoUI/cypress/screenshots
           if-no-files-found: ignore
 
@@ -244,6 +248,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+
+      - name: Set short SHA
+        # Used in artifact names: <name>-<env>-<run number>-<short sha>
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
       - name: Resolve target URL
         # Same baseUrl Cypress uses for this env, so both scans hit the same deployment.
@@ -265,7 +273,7 @@ jobs:
         with:
           target: ${{ steps.target.outputs.url }}
           allow_issue_writing: false # Issues are disabled on this repo; results go to the artifact
-          artifact_name: zap-baseline-${{ inputs.env_name }}
+          artifact_name: zap-baseline-${{ inputs.env_name }}-${{ github.run_number }}-${{ env.SHORT_SHA }}
           # -j: AJAX spider for the Angular SPA; -m 3: cap the traditional spider at 3 min
           cmd_options: "-j -m 3"
           fail_action: false
