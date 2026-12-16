@@ -7,6 +7,8 @@ name: Cypress E2E — UAT
 # secret — see cypress-e2e-runner.yml.
 
 on:
+  schedule:
+    - cron: "20 9 * * *" # nightly Cypress + ZAP, 09:20 UTC
   workflow_run:
     workflows: ["Main - Build & Push docker images"]
     types: [completed]
@@ -17,9 +19,11 @@ permissions:
 
 jobs:
   cypress:
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    # Deploy-triggered runs only when the build succeeded; nightly and manual runs always.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     uses: ./.github/workflows/cypress-e2e-runner.yml
     with:
       env_name: uat
       cypress_config_key: CYPRESS_CONFIG_UAT
+      zap: true # ZAP proxy + baseline (passive)
     secrets: inherit
