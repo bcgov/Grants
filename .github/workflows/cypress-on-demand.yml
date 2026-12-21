@@ -1,6 +1,6 @@
 name: Cypress E2E + ZAP — On Demand
 
-# Manually triggered Cypress run with optional OWASP ZAP security scanning.
+# Manually triggered Cypress run with OWASP ZAP security scanning.
 #   Actions → "Cypress E2E + ZAP — On Demand" → Run workflow → pick branch + env
 #
 # Your branch's specs run against the chosen live environment. Credentials come
@@ -8,14 +8,16 @@ name: Cypress E2E + ZAP — On Demand
 # secret. Jobs run on the OpenShift Static-IP larger runner, so every
 # environment is reachable.
 #
-# ZAP modes (both PASSIVE: ZAP never sends attack payloads):
-#   zap_proxy    — Cypress (and its browser) are routed through ZAP while the
-#                  suite runs, so ZAP inspects the authenticated pages reached
-#                  after the real BCeID/BCSC login. Only the summary is kept;
-#                  the report never leaves the runner, because raw findings
-#                  can contain session tokens from those pages.
-#   zap_baseline — ZAP spiders the site unauthenticated (login page, static
-#                  assets, site-wide headers/cookies) and uploads its report.
+# Both ZAP scans always run (both PASSIVE: ZAP never sends attack payloads):
+#   proxy    — Cypress (and its browser) are routed through ZAP while the
+#              suite runs, so ZAP inspects the authenticated pages reached
+#              after the real BCeID/BCSC login. Only the summary is kept;
+#              the report never leaves the runner, because raw findings
+#              can contain session tokens from those pages.
+#   baseline — ZAP spiders the site unauthenticated (login page, static
+#              assets, site-wide headers/cookies) and uploads its report.
+#
+# prod is not included. Use "Cypress E2E — Prod" to run the tests there.
 
 on:
   workflow_dispatch:
@@ -29,34 +31,28 @@ on:
           - dev2
           - test
           - uat
-          - prod
         default: dev
       spec:
         description: "Optional spec glob, e.g. cypress/e2e/loginByBCSCFlow.cy.ts (blank = all)"
         required: false
         type: string
         default: ""
-      zap_proxy:
-        description: "Route Cypress through ZAP (passive scan of authenticated pages)"
+      zap_locations:
+        description: "Show where ZAP alerts were found (masked)"
         required: false
         type: boolean
-        default: true
-      zap_baseline:
-        description: "Run a ZAP baseline (unauthenticated, passive) scan"
-        required: false
-        type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
 
 env:
-  CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT","prod":"CYPRESS_CONFIG_PROD"}')[inputs.env_name] }}
+  CONFIG_KEY: ${{ fromJSON('{"dev":"CYPRESS_CONFIG_DEV","dev2":"CYPRESS_CONFIG_DEV2","test":"CYPRESS_CONFIG_TEST","uat":"CYPRESS_CONFIG_UAT"}')[inputs.env_name] }}
   ENV_NAME: ${{ inputs.env_name }}
 
 jobs:
   cypress:
-    name: Cypress — ${{ inputs.env_name }}${{ inputs.zap_proxy && ' (ZAP Proxy)' || '' }}
+    name: Cypress — ${{ inputs.env_name }} (ZAP Proxy)
     runs-on:
       group: Larger Runners - OpenShift Static-IP
     timeout-minutes: 60
@@ -120,7 +116,6 @@ jobs:
       # ── ZAP intercepting proxy ────────────────────────────────────────────
       - name: Start ZAP proxy
         id: zap
-        if: inputs.zap_proxy
         continue-on-error: true # a ZAP problem must not block the Cypress run
         run: |
           set -euo pipefail
@@ -153,13 +148,12 @@ jobs:
             export NO_PROXY=localhost,127.0.0.1
             export NODE_EXTRA_CA_CERTS="$ZAP_DIR/zap-root-ca.pem"
             echo "Routing Cypress through ZAP"
-          elif [ "$ZAP_WANTED" = "true" ]; then
+          else
             echo "::warning::ZAP proxy failed to start; running Cypress without it"
           fi
           npm run cy:run -- "${ARGS[@]}" 2>&1 | tee "$RUNNER_TEMP/cypress.log"
         env:
           SPEC: ${{ inputs.spec }}
-          ZAP_WANTED: ${{ inputs.zap_proxy }}
           ZAP_READY: ${{ steps.zap.outputs.ready }}
           ZAP_DIR: ${{ steps.zap.outputs.dir }}
 
@@ -200,8 +194,13 @@ jobs:
             "$ZAP_DIR/zap-proxy.json" \
             "ZAP Passive Scan via Cypress — ${ENV_NAME}" \
             "Site: \`$SITE\` · Build: \`$BUILD_LABEL\` · URLs seen: \`$URLS\` · authenticated (Cypress login)"
+          # Masked locations of the library and redirect alerts.
+          if [ "$ZAP_LOCATIONS" = "true" ]; then
+            python3 "$GITHUB_WORKSPACE/.github/scripts/zap-locate.py" "$ZAP" "$SITE" || echo "zap-locate failed"
+          fi
           docker stop zap >/dev/null || true
         env:
+          ZAP_LOCATIONS: ${{ inputs.zap_locations }}
           ZAP_DIR: ${{ steps.zap.outputs.dir }}
 
       - name: Upload screenshots on failure
@@ -214,7 +213,6 @@ jobs:
 
   zap_baseline:
     name: ZAP Baseline — ${{ inputs.env_name }}
-    if: inputs.zap_baseline
     runs-on:
       group: Larger Runners - OpenShift Static-IP
     timeout-minutes: 30

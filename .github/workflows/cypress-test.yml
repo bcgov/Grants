@@ -13,6 +13,12 @@ on:
     workflows: ["Test - Build & Push docker images"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      zap_locations:
+        description: "Show where ZAP alerts were found (masked)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,4 +32,5 @@ jobs:
       env_name: test
       cypress_config_key: CYPRESS_CONFIG_TEST
       zap: true # ZAP proxy + baseline (passive)
+      zap_locations: ${{ inputs.zap_locations || false }}
     secrets: inherit
