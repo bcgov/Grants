@@ -16,9 +16,14 @@ on:
   workflow_dispatch:
     inputs:
       base_url:
-        description: "Override baseUrl (e.g. https://feature-branch.apps.silver.devops.gov.bc.ca/)"
+        description: "Override baseUrl (e.g. https://feature-branch.apps.gold.devops.gov.bc.ca/)"
         required: false
         type: string
+      zap_locations:
+        description: "Show where ZAP alerts were found (masked)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,4 +38,5 @@ jobs:
       base_url: ${{ inputs.base_url || '' }}
       cypress_config_key: CYPRESS_CONFIG_DEV
       zap: true # ZAP proxy + baseline (passive)
+      zap_locations: ${{ inputs.zap_locations || false }}
     secrets: inherit
