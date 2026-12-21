@@ -53,6 +53,7 @@ jobs:
     name: Cypress E2E — ${{ inputs.env_name }}${{ inputs.zap && ' (ZAP Proxy)' || '' }}
     runs-on:
       group: Larger Runners - OpenShift Static-IP
+    timeout-minutes: 30
     # GitHub environment that holds GRANTS_BUILD_VERSION; UAT and prod run main builds.
     environment: ${{ (inputs.env_name == 'uat' || inputs.env_name == 'prod') && 'main' || inputs.env_name }}
 
@@ -200,7 +201,7 @@ jobs:
 
       - name: Upload screenshots on failure
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: cypress-screenshots-${{ inputs.env_name }}-${{ github.run_number }}
           path: applications/Grants.AutoUI/cypress/screenshots
@@ -254,7 +255,7 @@ jobs:
 
       - name: Upload ZAP report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: zap-baseline-${{ inputs.env_name }}-${{ env.BUILD_SUFFIX }}
           path: ${{ runner.temp }}/zap-baseline/
