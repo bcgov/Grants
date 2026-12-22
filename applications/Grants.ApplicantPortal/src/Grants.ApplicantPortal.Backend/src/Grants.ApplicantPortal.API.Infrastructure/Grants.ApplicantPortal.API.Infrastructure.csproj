@@ -23,6 +23,8 @@
     <PackageReference Include="StackExchange.Redis" />
     <!-- Pin over the vulnerable 9.0.x pulled in transitively by Microsoft.Data.SqlClient -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <!-- Pin over the vulnerable 10.0.2 pulled in transitively by Microsoft.Data.SqlClient -> Microsoft.IdentityModel.Tokens -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   
   <ItemGroup>

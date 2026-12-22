@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 
@@ -14,13 +14,13 @@ import { AddressesComponent } from './addresses/addresses.component';
   selector: 'app-applicant-info',
   standalone: true,
   imports: [
-    CommonModule,
     OrganizationInfoComponent,
     SubmissionsComponent,
     ContactsComponent,
     AddressesComponent
-  ],
+],
   templateUrl: './applicant-info.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./applicant-info.component.scss'],
 })
 export class ApplicantInfoComponent implements OnInit, OnDestroy {

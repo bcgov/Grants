@@ -47,8 +47,7 @@ public class RabbitMQPublisherMessageIdTests
     {
         var outboxMessageId = Guid.NewGuid();
 
-        await _sut.PublishAsync("TestType", "{}", routingKey: "test.key", correlationId: null,
-            messageId: outboxMessageId);
+        await _sut.PublishAsync("TestType", "{}", routingKey: "test.key", correlationId: null, messageId: outboxMessageId, cancellationToken: TestContext.Current.CancellationToken);
 
         _capturedProperties.MessageId.Should().Be(outboxMessageId.ToString());
     }
@@ -56,8 +55,7 @@ public class RabbitMQPublisherMessageIdTests
     [Fact]
     public async Task PublishAsync_GeneratesNewGuid_WhenMessageIdIsNull()
     {
-        await _sut.PublishAsync("TestType", "{}", routingKey: "test.key", correlationId: null,
-            messageId: null);
+        await _sut.PublishAsync("TestType", "{}", routingKey: "test.key", correlationId: null, messageId: null, cancellationToken: TestContext.Current.CancellationToken);
 
         Guid.TryParse(_capturedProperties.MessageId, out _).Should().BeTrue("a valid GUID should be generated");
     }
@@ -65,8 +63,7 @@ public class RabbitMQPublisherMessageIdTests
     [Fact]
     public async Task PublishAsync_SetsCorrelationId_WhenProvided()
     {
-        await _sut.PublishAsync("TestType", "{}", routingKey: "test.key",
-            correlationId: "profile-abc", messageId: Guid.NewGuid());
+        await _sut.PublishAsync("TestType", "{}", routingKey: "test.key", correlationId: "profile-abc", messageId: Guid.NewGuid(), cancellationToken: TestContext.Current.CancellationToken);
 
         _capturedProperties.CorrelationId.Should().Be("profile-abc");
     }

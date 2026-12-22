@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
@@ -53,7 +53,7 @@ describe('OrganizationInfoComponent', () => {
     await TestBed.configureTestingModule({
       imports: [OrganizationInfoComponent],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: ApplicantInfoService, useValue: applicantInfoServiceSpy },
         { provide: ToastService, useValue: toastServiceSpy },

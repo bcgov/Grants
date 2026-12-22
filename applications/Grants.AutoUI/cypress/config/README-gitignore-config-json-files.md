@@ -14,8 +14,8 @@ Copy-Item cypress/config/grants-cypress-config.json.example cypress/config/grant
 Fill in the `CYPRESS_CONFIG_DEV` / `_DEV2` / `_TEST` / `_UAT` / `_PROD` blocks you use. It has the same shape as the
 `GRANTS_CYPRESS_CONFIG` CI secret (see below).
 
-`cypress.config.ts` uses `cypress/config/<env>.json` if it exists, otherwise the `CYPRESS_CONFIG_<ENV>` block of
-`grants-cypress-config.json`. A per-env file always wins, so delete old `<env>.json` files when switching to Option A.
+`cypress.config.ts` preferentially uses the `CYPRESS_CONFIG_<ENV>` block of `grants-cypress-config.json`
+and falls back to `cypress/config/<env>.json` otherwise.
 
 ### Option B: one file per environment
 

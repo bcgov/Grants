@@ -8,25 +8,35 @@ name: Cypress E2E — Dev
 # secret — see cypress-e2e-runner.yml.
 
 on:
+  schedule:
+    - cron: "0 9 * * *" # nightly Cypress + ZAP, 09:00 UTC
   workflow_run:
     workflows: ["Dev - Build & Push docker images"]
     types: [completed]
   workflow_dispatch:
     inputs:
       base_url:
-        description: "Override baseUrl (e.g. https://feature-branch.apps.silver.devops.gov.bc.ca/)"
+        description: "Override baseUrl (e.g. https://feature-branch.apps.gold.devops.gov.bc.ca/)"
         required: false
         type: string
+      zap_locations:
+        description: "Show where ZAP alerts were found (masked)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   cypress:
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    # Deploy-triggered runs only when the build succeeded; nightly and manual runs always.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     uses: ./.github/workflows/cypress-e2e-runner.yml
     with:
       env_name: dev
       base_url: ${{ inputs.base_url || '' }}
       cypress_config_key: CYPRESS_CONFIG_DEV
+      zap: true # ZAP proxy + baseline (passive)
+      zap_locations: ${{ inputs.zap_locations || false }}
     secrets: inherit

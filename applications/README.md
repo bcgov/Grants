@@ -4,7 +4,7 @@ This program solution allows applicants to interact with multiple grant programs
 
 ## Application Architecture
 
-- **Frontend**: Angular 20 standalone-component SPA, served by an Express.js container
+- **Frontend**: Angular 22 standalone-component SPA, served by an Express.js container
 - **Backend**: ASP.NET Core 9 API (FastEndpoints + CQRS) with PostgreSQL and Redis
 - **Deployment**: Docker containers with OpenShift deployment configuration
 - **Authentication**: Integration with BC Government Single Sign-On

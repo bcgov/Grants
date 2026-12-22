@@ -27,7 +27,7 @@ public class OutboxMessagePublisherTests
 
         var message = new TestMessage("UNITY", "corr-1");
 
-        var result = await _sut.PublishAsync(message);
+        var result = await _sut.PublishAsync(message, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         await _outboxRepo.Received(1).AddAsync(
@@ -44,7 +44,7 @@ public class OutboxMessagePublisherTests
         _outboxRepo.AddAsync(Arg.Any<OutboxMessage>(), Arg.Any<CancellationToken>())
             .Returns(Result.Error("DB down"));
 
-        var result = await _sut.PublishAsync(new TestMessage("DEMO"));
+        var result = await _sut.PublishAsync(new TestMessage("DEMO"), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
     }
@@ -55,7 +55,7 @@ public class OutboxMessagePublisherTests
         _outboxRepo.AddAsync(Arg.Any<OutboxMessage>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("boom"));
 
-        var result = await _sut.PublishAsync(new TestMessage("DEMO"));
+        var result = await _sut.PublishAsync(new TestMessage("DEMO"), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
     }
@@ -63,7 +63,7 @@ public class OutboxMessagePublisherTests
     [Fact]
     public async Task PublishBatchAsync_ReturnsSuccess_ForEmptyBatch()
     {
-        var result = await _sut.PublishBatchAsync(Enumerable.Empty<IMessage>());
+        var result = await _sut.PublishBatchAsync(Enumerable.Empty<IMessage>(), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         await _outboxRepo.DidNotReceive().AddBatchAsync(Arg.Any<IEnumerable<OutboxMessage>>(), Arg.Any<CancellationToken>());
@@ -81,7 +81,7 @@ public class OutboxMessagePublisherTests
             new TestMessage("DEMO", "corr-2")
         };
 
-        var result = await _sut.PublishBatchAsync(messages);
+        var result = await _sut.PublishBatchAsync(messages, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         await _outboxRepo.Received(1).AddBatchAsync(Arg.Any<IEnumerable<OutboxMessage>>(), Arg.Any<CancellationToken>());
@@ -95,7 +95,7 @@ public class OutboxMessagePublisherTests
 
         var messages = new IMessage[] { new TestMessage("UNITY") };
 
-        var result = await _sut.PublishBatchAsync(messages);
+        var result = await _sut.PublishBatchAsync(messages, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
     }
@@ -108,7 +108,7 @@ public class OutboxMessagePublisherTests
 
         var messages = new IMessage[] { new TestMessage("DEMO") };
 
-        var result = await _sut.PublishBatchAsync(messages);
+        var result = await _sut.PublishBatchAsync(messages, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeFalse();
     }

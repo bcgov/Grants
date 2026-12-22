@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 
@@ -71,7 +71,7 @@ describe('AddressesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AddressesComponent],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         ApplicantService,
         { provide: ApplicantInfoService, useValue: applicantInfoServiceSpy },

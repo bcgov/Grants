@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, OnChanges, SimpleChanges, OnDestroy } from '@angular/core';
+import { Component, OnInit, Input, OnChanges, SimpleChanges, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
@@ -15,6 +15,7 @@ import { ToastService } from '../../../shared/services/toast.service';
   standalone: true,
   imports: [DatatableComponent, LoadingOverlayComponent],
   templateUrl: './submissions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./submissions.component.scss'],
 })
 export class SubmissionsComponent implements OnInit, OnChanges, OnDestroy {

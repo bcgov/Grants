@@ -1,5 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, ChangeDetectorRef, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, ChangeDetectorRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule, NgForm } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Subject, Observable, of } from 'rxjs';
@@ -21,8 +21,9 @@ import { ENTITY_TYPE_LOOKUP } from '../../../shared/models/orgbook.constants';
 @Component({
   selector: 'app-organization-info',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingOverlayComponent, DatatableComponent],
+  imports: [FormsModule, LoadingOverlayComponent, DatatableComponent],
   templateUrl: './organization.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./organization.component.scss'],
 })
 export class OrganizationInfoComponent implements OnInit, OnDestroy, OnChanges {
