@@ -1,6 +1,7 @@
 name: Cypress E2E — Prod
 
-# Manual-only — triggered after UAT sign-off, not automatically after deployment.
+# Manual-only — triggered after UAT sign-off. Weekday runs may be dispatched by cypress-schedule.yml.
+# Can also be run manually — supply base_url to target a feature branch deployment URL.
 #
 # Credentials: CYPRESS_CONFIG_PROD key of the GRANTS_CYPRESS_CONFIG repo
 # secret — see cypress-e2e-runner.yml.
