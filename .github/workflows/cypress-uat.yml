@@ -1,14 +1,12 @@
 name: Cypress E2E — UAT
 
-# Runs against the UAT environment after a successful main deployment,
-# or manually via workflow_dispatch.
+# Auto-triggers after a successful main deployment. Weekday runs are dispatched by cypress-schedule.yml.
+# Can also be run manually — supply base_url to target a feature branch deployment URL.
 #
 # Credentials: CYPRESS_CONFIG_UAT key of the GRANTS_CYPRESS_CONFIG repo
 # secret — see cypress-e2e-runner.yml.
 
 on:
-  schedule:
-    - cron: "20 9 * * *" # nightly Cypress + ZAP, 09:20 UTC
   workflow_run:
     workflows: ["Main - Build & Push docker images"]
     types: [completed]
@@ -25,7 +23,7 @@ permissions:
 
 jobs:
   cypress:
-    # Deploy-triggered runs only when the build succeeded; nightly and manual runs always.
+    # Deploy-triggered runs only when the build succeeded; dispatched runs always.
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     uses: ./.github/workflows/cypress-e2e-runner.yml
     with:
