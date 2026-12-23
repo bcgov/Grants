@@ -1,15 +1,12 @@
 name: Cypress E2E — Dev
 
-# Auto-triggers after a successful dev deployment.
-# Can also be run manually — supply base_url to target a feature branch deployment
-# instead of the default dev environment URL.
+# Auto-triggers after a successful dev deployment. Weekday runs are dispatched by cypress-schedule.yml.
+# Can also be run manually — supply base_url to target a feature branch deployment URL.
 #
 # Credentials: CYPRESS_CONFIG_DEV key of the GRANTS_CYPRESS_CONFIG repo
 # secret — see cypress-e2e-runner.yml.
 
 on:
-  schedule:
-    - cron: "0 9 * * *" # nightly Cypress + ZAP, 09:00 UTC
   workflow_run:
     workflows: ["Dev - Build & Push docker images"]
     types: [completed]
@@ -30,7 +27,7 @@ permissions:
 
 jobs:
   cypress:
-    # Deploy-triggered runs only when the build succeeded; nightly and manual runs always.
+    # Deploy-triggered runs only when the build succeeded; dispatched runs always.
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     uses: ./.github/workflows/cypress-e2e-runner.yml
     with:
