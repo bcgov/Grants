@@ -8,7 +8,7 @@ name: Cypress E2E — UAT
 
 on:
   schedule:
-    - cron: "20 9 * * *" # nightly Cypress + ZAP, 09:20 UTC
+    - cron: "20 9 * * 1-5" # weekday Cypress + ZAP, 09:20 UTC
   workflow_run:
     workflows: ["Main - Build & Push docker images"]
     types: [completed]

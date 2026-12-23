@@ -66,9 +66,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          # workflow_run sets github.sha to the default branch head, not the
-          # commit that was built — check out the triggering commit instead.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Scheduled dev/test runs use the matching branch; workflow_run
+          # uses the triggering commit. Other runs use the triggering ref.
+          ref: ${{ (github.event_name == 'schedule' && (inputs.env_name == 'dev' || inputs.env_name == 'test') && inputs.env_name) || github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set build label
         # Build label for the ZAP summary: <version> (<sha>), sha = the commit checked out above.
@@ -231,7 +231,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ (github.event_name == 'schedule' && (inputs.env_name == 'dev' || inputs.env_name == 'test') && inputs.env_name) || github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set build label
         run: |

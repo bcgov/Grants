@@ -8,7 +8,7 @@ name: Cypress E2E — Test
 
 on:
   schedule:
-    - cron: "10 9 * * *" # nightly Cypress + ZAP, 09:10 UTC
+    - cron: "10 9 * * 1-5" # weekday Cypress + ZAP, 09:10 UTC
   workflow_run:
     workflows: ["Test - Build & Push docker images"]
     types: [completed]

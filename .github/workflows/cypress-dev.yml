@@ -9,7 +9,7 @@ name: Cypress E2E — Dev
 
 on:
   schedule:
-    - cron: "0 9 * * *" # nightly Cypress + ZAP, 09:00 UTC
+    - cron: "0 9 * * 1-5" # weekday Cypress + ZAP, 09:00 UTC
   workflow_run:
     workflows: ["Dev - Build & Push docker images"]
     types: [completed]
